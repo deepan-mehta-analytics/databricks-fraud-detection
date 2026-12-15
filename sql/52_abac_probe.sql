@@ -1,4 +1,5 @@
 -- ── Tag-based policy (ABAC) probe, run by the owner after G7 (spec §9, plan ruling R2). Exam 7.4. ──
+-- Location: written for workspace.fraud; edit these names to run against another target (e.g. fraud_check).
 -- Step 0 (UI, before any SQL): Catalog -> look for "Governed tags" (or Settings -> Governance). Create a governed tag
 -- `pii` with allowed value `account_name`. If no such screen exists, record "governed tags not available on Free Edition" and stop.
 -- The probe uses a 5-row scratch table so the proven per-table masks are never touched.

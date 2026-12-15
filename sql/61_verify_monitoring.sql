@@ -1,5 +1,6 @@
 -- ── Monitoring verification (Phase 6a spec §6-7, sheet D3a-D10). Expected values from scripts/expected_gold.py over data/paysim.csv, 2026-10-15. ──
--- Location: written for the default bundle variables (workspace.fraud). Run one block at a time: the SQL editor shows only the last result.
+-- Location: written for workspace.fraud; edit these names to run against another target (e.g. fraud_check).
+-- Run one block at a time: the SQL editor shows only the last result.
 
 -- ── D3a: before deploying, after running sql/monitoring/monitoring.sql in the SQL editor (today's data, newest hour 421) ──
 WITH hours AS (SELECT DISTINCT step, fraud_in_hour FROM workspace.fraud.model_accuracy_by_hour WHERE verdicts_ready)  -- fraud once per hour

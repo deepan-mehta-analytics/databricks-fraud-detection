@@ -174,3 +174,12 @@ def test_health_check_tasks_add_no_subscribers():  # Review Focus 5: one email p
 def test_bundle_does_not_sync_dashboard_files():  # ruling R9: the bundle docs' advice against duplicate dashboards
     bundle = yaml.safe_load(BUNDLE_FILE.read_text(encoding="utf-8"))  # bundle root
     assert bundle["sync"] == {"exclude": ["dashboards/*.lvdash.json"]}  # deployed as resources, not as files
+
+
+def test_check_target_is_a_throwaway_development_copy():  # G-25 spec §3.3: proves the location follows the target
+    targets = yaml.safe_load(BUNDLE_FILE.read_text(encoding="utf-8"))["targets"]  # bundle targets
+    assert targets["dev"]["default"] is True  # plain commands still mean dev
+    check = targets["check"]  # the throwaway target
+    assert check["mode"] == "development"  # schedules paused, per-user copy
+    assert check["variables"]["schema"] == "fraud_check"  # its own schema, never fraud
+    assert check["presets"]["name_prefix"] == "[check] "  # monitoring views strip only "[dev ...] ", so check runs stay out

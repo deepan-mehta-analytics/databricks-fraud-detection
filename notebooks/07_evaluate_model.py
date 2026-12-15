@@ -42,7 +42,7 @@ first_step = int(dbutils.widgets.get("first_step"))              # read first st
 last_step = int(dbutils.widgets.get("last_step"))                # read last step
 budget = int(dbutils.widgets.get("budget"))                      # read budget
 if not model_uri:                                                # required
-    raise ValueError("Set model_uri, for example models:/workspace.fraud.fraud_model/1")  # stop
+    raise ValueError("Set model_uri, for example models:/<catalog>.<schema>.fraud_model/1 in the project schema")  # stop
 
 # COMMAND ----------
 # ── Score the window in step chunks, keep only what the metrics need ──

@@ -1,5 +1,6 @@
 -- ── Health check verification (Phase 6b spec §6-7, sheet V1a-V1d). Expected values from the state at v0.5.0: newest hour 480, 5 rejected rows at hour 350. ──
--- Location: written for the default bundle variables (workspace.fraud). Run one block at a time: highlight it, Run; each block returns one row.
+-- Location: written for workspace.fraud; edit these names to run against another target (e.g. fraud_check).
+-- Run one block at a time: highlight it, Run; each block returns one row.
 -- V1a and V1b are the two health checks' questions exactly as deployed (resources/fraud_health_checks.yml); V1c and V1d change one thing to show a problem would be caught.
 
 -- ── V1a: stages behind, today. Expect one column hours_behind = 0 (quiet) ──

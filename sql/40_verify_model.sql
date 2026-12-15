@@ -1,5 +1,5 @@
 -- ── Phase 4 verification (spec §8, M4/M5/M7). Expected values measured 2026-10-08 from data/paysim.csv and the S5 totals. ──
--- Hard-codes workspace.fraud like sql/31 (the bundle variables' defaults); edit the names if the bundle variables change.
+-- Location: written for workspace.fraud; edit these names to run against another target (e.g. fraud_check).
 
 -- ── M4: after promoting the D=3 version to @champion and one job run with no release ──
 SELECT COUNT(*)                         AS scored_rows,        -- expect 1205673

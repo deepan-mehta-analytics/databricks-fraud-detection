@@ -1,4 +1,5 @@
 -- ── When each query applies ──────────────────────────────────────────────────
+-- Location: written for workspace.fraud; edit these names to run against another target (e.g. fraud_check).
 -- The first query and the last two (malformed, lag) run after any job run.
 -- The schema-change query fails with UNRESOLVED_COLUMN until the schema-change run adds `channel`.
 -- Quickest full check: the one-row query at the end of this file (runs any time after the schema change).

@@ -1,5 +1,6 @@
 -- ── Gold verification (spec §12, sheet G3-G10). Expected values from scripts/expected_gold.py over data/paysim.csv, 2026-10-11. ──
--- Location: written for the default bundle variables (workspace.fraud). Run one block at a time: the SQL editor shows only the last result.
+-- Location: written for workspace.fraud; edit these names to run against another target (e.g. fraud_check).
+-- Run one block at a time: the SQL editor shows only the last result.
 
 -- ── G3: the alert log (after run A; rerun after run B: must be unchanged) ──
 SELECT COUNT(*) AS alerts,                                                     -- expect 3154

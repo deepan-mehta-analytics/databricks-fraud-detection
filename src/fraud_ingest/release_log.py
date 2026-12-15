@@ -50,7 +50,7 @@ class DeltaReleaseLog:  # Delta-table-backed log store, used on Databricks
 
     def __init__(self, spark: Any, table: str) -> None:  # bind to a running SparkSession and a table name
         self._spark = spark  # active SparkSession
-        self._table = table  # e.g. workspace.fraud.release_log
+        self._table = table  # <catalog>.<schema>.release_log in the project schema
 
     def entries(self) -> list[ReleaseEntry]:  # read every row of the Delta table back as ReleaseEntry
         rows = self._spark.table(self._table).collect()  # at most ~800 rows, safe to collect

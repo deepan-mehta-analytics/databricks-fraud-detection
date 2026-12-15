@@ -20,6 +20,12 @@ sync:                    # files uploaded with the bundle
     - dashboards/*.lvdash.json  # deployed as dashboard resources; uploading them too would make duplicates (ruling R9)
 
 targets:                 # deployment targets
-  dev:                   # the only target: Databricks Free Edition
+  dev:                   # the working target: Databricks Free Edition
     default: true        # used when no -t flag is given
     mode: development    # per-user copies; schedules stay paused
+  check:                 # throwaway proof target (G-25): same workspace, its own schema; destroyed after each use
+    mode: development    # schedules paused, per-user copy
+    variables:           # overrides for this target
+      schema: fraud_check  # every layer must land here, never in fraud
+    presets:             # overrides the development-mode defaults
+      name_prefix: "[check] "  # keeps its runs out of dev's job-history views (they strip only "[dev ...] ")

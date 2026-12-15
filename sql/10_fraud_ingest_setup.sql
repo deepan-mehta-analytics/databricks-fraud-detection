@@ -1,4 +1,5 @@
 -- ── Run once in the SQL editor (user-run). Idempotent: safe to re-run. ──
+-- Location: written for workspace.fraud; edit these names to run against another target (e.g. fraud_check).
 CREATE SCHEMA IF NOT EXISTS workspace.fraud;               -- project schema in the Free Edition default catalog
 
 -- ── Volumes ───────────────────────────────────────────────────

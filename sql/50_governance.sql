@@ -1,4 +1,5 @@
 -- ── Run once in the SQL editor by the owner, after the first job run with `gold` (the tables must exist). Spec §8, ADR 0011. ──
+-- Location: written for workspace.fraud; edit these names to run against another target (e.g. fraud_check).
 -- The owner must be a member of fraud_engineers before running this (sheet G1b): the job runs as the owner,
 -- and both functions exempt that group, so the job never reads or writes masked data.
 -- Idempotent: functions are replaced, filters and masks re-set, grants repeated without error.
