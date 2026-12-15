@@ -6,10 +6,12 @@ from pathlib import Path  # locate the SQL files
 
 import yaml               # job and pipeline names from the bundle
 
+from test_gold_sql import USE_HEADER  # the two USE lines every SQL task file starts with (G-25)
+
 ROOT = Path(__file__).resolve().parents[1]  # repo root
 MONITORING = ROOT / "sql" / "monitoring" / "monitoring.sql"  # SQL task `monitor`
 VERIFY = ROOT / "sql" / "61_verify_monitoring.sql"  # owner-run checks
-CUTOFF = "(SELECT MAX(step) FROM workspace.fraud.transaction_risk_scores) - 72"  # the 72-hour data clock, as in gold.sql
+CUTOFF = "(SELECT MAX(step) FROM transaction_risk_scores) - 72"  # the 72-hour data clock, as in gold.sql
 DEV_PREFIX = r"regexp_replace(name, '^\\[dev [^\\]]*\\] ', '')"  # strips a development-mode name prefix (ruling R2)
 GROUPS = ("fraud_engineers", "fraud_reviewers", "fraud_managers")  # the three groups
 VIEWS = {  # view -> its columns, in order (plan Task 2 Interfaces)
@@ -39,7 +41,7 @@ def statements(sql: str) -> list[str]:  # split code into statements on ';'
 
 
 def view_statement(name: str) -> str:  # the statement that creates one view
-    return next(s for s in statements(code(MONITORING)) if s.startswith(f"CREATE OR REPLACE VIEW workspace.fraud.{name} "))  # first match
+    return next(s for s in statements(code(MONITORING)) if s.startswith(f"CREATE OR REPLACE VIEW {name} "))  # first match
 
 
 def view_columns(name: str) -> list[str]:  # declared column names, in order
@@ -53,13 +55,15 @@ def test_monitoring_folder_holds_exactly_the_task_file():  # the job runs this o
 
 def test_monitoring_only_creates_views_and_grants():  # spec §5.1: views store nothing, so reruns are always safe
     sql = code(MONITORING)  # code only
-    assert all(s.startswith(("CREATE OR REPLACE VIEW workspace.fraud.", "GRANT SELECT ON TABLE workspace.fraud."))  # two kinds...
-               for s in statements(sql))  # ...of statement, nothing else
+    stmts = statements(sql)  # in order
+    assert stmts[:2] == list(USE_HEADER)  # exactly the two USE lines first (G-25)
+    assert all(s.startswith(("CREATE OR REPLACE VIEW ", "GRANT SELECT ON TABLE "))  # two kinds...
+               for s in stmts[2:])  # ...of statement after them, nothing else
     assert not re.search(r"\b(INSERT|MERGE|UPDATE|DELETE|DROP|TRUNCATE)\b", sql)  # no writes (upper case: comments say "update")
 
 
 def test_the_six_views_have_plain_names_and_commented_columns():  # spec §5.1 table; Global Constraints
-    created = re.findall(r"CREATE OR REPLACE VIEW workspace\.fraud\.(\w+) ", " ".join(statements(code(MONITORING))))  # in order
+    created = re.findall(r"CREATE OR REPLACE VIEW (\w+) ", " ".join(statements(code(MONITORING))))  # in order
     assert created == list(VIEWS)  # the six views, in file order
     for name, columns in VIEWS.items():  # each view
         assert view_columns(name) == columns, name  # every column declared with a COMMENT, in order
@@ -69,10 +73,10 @@ def test_the_six_views_have_plain_names_and_commented_columns():  # spec §5.1 t
 def test_every_view_is_granted_right_after_it_is_created():  # Review Focus 5: a rebuild never drops access
     stmts = statements(code(MONITORING))  # in order
     for i, statement in enumerate(stmts):  # walk the file
-        match = re.match(r"CREATE OR REPLACE VIEW workspace\.fraud\.(\w+) ", statement)  # a view
+        match = re.match(r"CREATE OR REPLACE VIEW (\w+) ", statement)  # a view
         if match:  # grants must follow at once
             name = match.group(1)  # which view
-            expected = [f"GRANT SELECT ON TABLE workspace.fraud.{name} TO `{g}`" for g in AUDIENCE[name]]  # its grants
+            expected = [f"GRANT SELECT ON TABLE {name} TO `{g}`" for g in AUDIENCE[name]]  # its grants
             assert stmts[i + 1:i + 1 + len(expected)] == expected, name  # immediately, in this order
     assert sum(1 for s in stmts if s.startswith("GRANT")) == 10  # 3 + 3 + 1 + 1 + 1 + 1
 
@@ -83,7 +87,7 @@ def test_label_is_read_in_exactly_two_job_statements_both_behind_the_cutoff():  
     assert len(uses) == 2  # the case-closing MERGE and the model view, nothing else
     assert all(CUTOFF in s for s in uses)  # both only for hours at least 72 simulated hours old
     assert any("SET status = 'closed'" in s for s in uses)  # one is gold.sql's closing MERGE
-    assert any(s.startswith("CREATE OR REPLACE VIEW workspace.fraud.model_accuracy_by_hour ") for s in uses)  # the other
+    assert any(s.startswith("CREATE OR REPLACE VIEW model_accuracy_by_hour ") for s in uses)  # the other
 
 
 def test_waiting_hours_show_empty_shares_never_zero():  # Review Focus 2
@@ -93,7 +97,7 @@ def test_waiting_hours_show_empty_shares_never_zero():  # Review Focus 2
     assert not re.search(r"\b(coalesce|nvl|ifnull|zeroifnull)\s*\(", view, re.I)  # nothing turns "waiting" into 0
 
 
-READY_CLOCK = ("SELECT MAX(step) FROM workspace.fraud.alert_cases "  # newest hour with a verdict...
+READY_CLOCK = ("SELECT MAX(step) FROM alert_cases "  # newest hour with a verdict...
                f"WHERE status = 'closed' AND step <= {CUTOFF}")  # ...never past the 72-hour clock
 
 
@@ -107,7 +111,7 @@ def test_an_hour_is_ready_only_once_gold_has_closed_its_cases():  # review I3: g
 def test_waiting_hours_are_counted_from_scored_hours_not_cases():  # review I1: managers see no open cases
     view = view_statement("hours_waiting_for_verdicts")  # the waiting view
     assert "fraud_label" not in view  # no label here
-    assert "scored AS (SELECT DISTINCT step FROM workspace.fraud.transaction_risk_scores)" in view  # every scored hour
+    assert "scored AS (SELECT DISTINCT step FROM transaction_risk_scores)" in view  # every scored hour
     assert "COUNT_IF(k.last_ready_step IS NULL OR s.step > k.last_ready_step)" in view  # counts unless it has verdicts
     assert "model_accuracy_by_hour" not in view  # never from the reader's case rows
     assert READY_CLOCK in view  # the same clock as the model view (managers see closed cases, so it holds for them)
@@ -154,18 +158,25 @@ def test_views_expose_no_identifier_columns():  # public repo + screenshots: no 
         assert "SELECT *" not in view_statement(name), name  # every output column is chosen by hand
 
 
-def test_monitoring_sql_reads_only_the_project_schema_and_system_lakeflow():  # Global Constraints: location
+def test_monitoring_sql_reads_only_the_project_schema_and_system_lakeflow():  # G-25: location from the USE header
     names = re.findall(r"\b(\w+)\.(\w+)\.(\w+)\b", code(MONITORING))  # catalog.schema.table references
-    assert {(a, b) for a, b, _ in names} == {("workspace", "fraud"), ("system", "lakeflow")}  # nothing else
-    assert {t for a, _, t in names if a == "system"} == {  # exactly the documented tables
+    assert {(a, b) for a, b, _ in names} == {("system", "lakeflow")}  # project tables are unqualified
+    assert {t for _, _, t in names} == {  # exactly the documented tables
         "jobs", "job_run_timeline", "job_task_run_timeline", "pipelines", "pipeline_update_timeline"}  # five
+
+
+def test_views_are_created_after_use():  # G-25: a view created before USE would land in the wrong schema
+    stmts = statements(code(MONITORING))  # in order
+    uses = [stmts.index(u) for u in USE_HEADER]  # where the two USE lines are
+    first_view = next(i for i, s in enumerate(stmts) if s.startswith("CREATE OR REPLACE VIEW "))  # first view
+    assert first_view > max(uses)  # every view after both USE lines
 
 
 def test_landing_wait_uses_the_latest_scoring_run():  # ruling R6: back-filled hours would distort the wait
     view = view_statement("data_freshness")  # the freshness view
-    assert "WHERE s.scored_at = (SELECT MAX(scored_at) FROM workspace.fraud.transaction_risk_scores)" in view  # newest run only
+    assert "WHERE s.scored_at = (SELECT MAX(scored_at) FROM transaction_risk_scores)" in view  # newest run only
     assert "timestampdiff(SECOND, t.file_arrived_at, s.scored_at)" in view  # landing to scored
-    assert "FROM workspace.fraud.release_log WHERE status = 'released'" in view  # held hours don't count as released
+    assert "FROM release_log WHERE status = 'released'" in view  # held hours don't count as released
 
 
 def test_verification_covers_every_check_and_reads_the_model_view_as_manager():  # spec §7; Review Focus 1

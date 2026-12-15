@@ -12,6 +12,9 @@ from fraud_model.windows import ALERT_BUDGET_DEFAULT  # 50 alerts per hour
 ROOT = Path(__file__).resolve().parents[1]  # repo root
 GOLD = ROOT / "sql" / "gold" / "gold.sql"  # SQL task `gold`
 EXPORT = ROOT / "sql" / "gold" / "export.sql"  # SQL task `export`
+MONITORING = ROOT / "sql" / "monitoring" / "monitoring.sql"  # SQL task `monitor`
+SQL_TASK_FILES = (GOLD, EXPORT, MONITORING)  # every SQL file a job task runs (or was designed to)
+USE_HEADER = ("USE CATALOG IDENTIFIER(:catalog)", "USE SCHEMA IDENTIFIER(:schema)")  # G-25: location from job parameters
 
 
 def code(path: Path) -> str:  # SQL text with -- comments removed (comments may mention guarded words)
@@ -28,10 +31,10 @@ def test_gold_folder_holds_exactly_the_two_task_files():  # the job runs these t
 
 def test_alert_log_is_insert_only():  # spec §5: alerts are never edited; Review Focus 3
     sql = code(GOLD)  # code only
-    merges = [s for s in statements(sql) if s.startswith("MERGE INTO workspace.fraud.fraud_alerts")]  # alert MERGE
+    merges = [s for s in statements(sql) if s.startswith("MERGE INTO fraud_alerts")]  # alert MERGE
     assert len(merges) == 1  # exactly one writer
     assert "WHEN NOT MATCHED THEN INSERT" in merges[0] and "WHEN MATCHED" not in merges[0]  # insert, never update
-    assert not re.search(r"\b(UPDATE|DELETE\s+FROM|TRUNCATE\s+TABLE|INSERT\s+OVERWRITE)\s+workspace\.fraud\.fraud_alerts\b", sql)  # no other writes
+    assert not re.search(r"\b(UPDATE|DELETE\s+FROM|TRUNCATE\s+TABLE|INSERT\s+OVERWRITE)\s+(\w+\.)*fraud_alerts\b", sql)  # no other writes
 
 
 def test_hourly_budget_and_tie_break():  # spec §5; Review Focus 2
@@ -53,23 +56,28 @@ def test_label_is_read_only_when_closing_cases():  # the label never reaches ale
 
 def test_cases_close_three_simulated_days_after_the_newest_scored_hour():  # spec §6
     assert CLOSE_DELAY_STEPS == 72  # 24 x LABEL_DELAY_DAYS_DEFAULT
-    assert "(SELECT MAX(step) FROM workspace.fraud.transaction_risk_scores) - 72" in code(GOLD)  # data clock, not wall clock
+    assert "(SELECT MAX(step) FROM transaction_risk_scores) - 72" in code(GOLD)  # data clock, not wall clock
     assert "WHEN MATCHED AND c.status = 'open' THEN UPDATE" in code(GOLD)  # a case closes once
 
 
 def test_export_is_insert_only_and_carries_no_account_names():  # spec §10 data minimisation
     sql = code(EXPORT)  # code only
-    assert "MERGE INTO workspace.fraud.closed_alerts_export" in sql and "WHEN NOT MATCHED THEN INSERT" in sql  # insert once
+    assert "MERGE INTO closed_alerts_export" in sql and "WHEN NOT MATCHED THEN INSERT" in sql  # insert once
     assert "WHEN MATCHED" not in sql  # never rewritten
     assert not re.search(r"\b(sender_account|receiver_account)\b", sql)  # no customer identifiers leave Unity Catalog
 
 
-def test_gold_sql_uses_the_bundle_location():  # Global Constraints: hard-coded location must match the bundle defaults
-    variables = yaml.safe_load((ROOT / "databricks.yml").read_text(encoding="utf-8"))["variables"]  # bundle variables
-    location = f"{variables['catalog']['default']}.{variables['schema']['default']}."  # "workspace.fraud."
-    for path in (GOLD, EXPORT):  # both task files
-        names = re.findall(r"\b(\w+\.\w+)\.\w+\b", code(path))  # catalog.schema prefixes of table names
-        assert names and all(f"{n}." == location for n in names), path.name  # every table is in workspace.fraud
+def test_sql_task_files_start_with_the_use_header():  # G-25: the job parameters choose the catalog and schema
+    for path in SQL_TASK_FILES:  # every SQL task file
+        assert statements(code(path))[:2] == list(USE_HEADER), path.name  # both USE lines come first
+
+
+def test_sql_task_files_name_no_project_location():  # G-25: a target's schema must never be bypassed
+    for path in SQL_TASK_FILES:  # every SQL task file
+        sql = code(path)  # code only
+        assert "workspace.fraud" not in sql, path.name  # no typed project location
+        three_part = re.findall(r"\b(\w+\.\w+)\.\w+\b", sql)  # catalog.schema.table names
+        assert all(n == "system.lakeflow" for n in three_part), path.name  # only the platform's own tables
 
 
 GOVERNANCE = ROOT / "sql" / "50_governance.sql"  # owner-run governance file
@@ -136,12 +144,12 @@ GUARD = "SELECT assert_true(is_account_group_member('fraud_engineers')"  # first
 
 def test_gold_tasks_refuse_to_run_outside_the_engineers_group():  # I1: a filtered or masked run identity must fail loudly, never write REDACTED
     for path in (GOLD, EXPORT):  # both job tasks
-        assert statements(code(path))[0].startswith(GUARD), path.name  # checked before anything is read or written
+        assert statements(code(path))[2].startswith(GUARD), path.name  # right after the USE header, before any read or write
 
 
 def test_new_cases_take_account_names_from_silver():  # I1: never copy names through the masked alert log
-    opening = next(s for s in statements(code(GOLD)) if s.startswith("MERGE INTO workspace.fraud.alert_cases") and "'open'" in s)  # the open-case MERGE
-    assert "JOIN workspace.fraud.silver_transactions AS t" in opening and "t.sender_account" in opening  # names straight from Silver
+    opening = next(s for s in statements(code(GOLD)) if s.startswith("MERGE INTO alert_cases") and "'open'" in s)  # the open-case MERGE
+    assert "JOIN silver_transactions AS t" in opening and "t.sender_account" in opening  # names straight from Silver
 
 
 def test_reviewers_read_cases_but_never_modify_them():  # M2: verdicts are simulated; a manual close without a verdict would break the export
