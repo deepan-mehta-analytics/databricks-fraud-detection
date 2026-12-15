@@ -8,11 +8,11 @@ resources:                                          # bundle resources
       warehouse_id: ${var.warehouse_id}             # looked up by name at deploy time; no ID in the repo
       query_text: |                                 # how many hours the slowest stage is behind the newest hour released
         WITH newest AS (                                                          -- newest hour at each stage
-          SELECT (SELECT MAX(step) FROM workspace.fraud.release_log
+          SELECT (SELECT MAX(step) FROM ${var.catalog}.${var.schema}.release_log
                   WHERE status = 'released')                    AS released,      -- held hours excluded
-                 COALESCE((SELECT MAX(step) FROM workspace.fraud.bronze_transactions), 0) AS ingested,  -- Bronze
-                 COALESCE((SELECT MAX(step) FROM workspace.fraud.silver_transactions), 0) AS cleaned,   -- Silver
-                 COALESCE((SELECT MAX(step) FROM workspace.fraud.transaction_risk_scores), 0) AS scored) -- model
+                 COALESCE((SELECT MAX(step) FROM ${var.catalog}.${var.schema}.bronze_transactions), 0) AS ingested,  -- Bronze
+                 COALESCE((SELECT MAX(step) FROM ${var.catalog}.${var.schema}.silver_transactions), 0) AS cleaned,   -- Silver
+                 COALESCE((SELECT MAX(step) FROM ${var.catalog}.${var.schema}.transaction_risk_scores), 0) AS scored) -- model
         SELECT GREATEST(released - ingested, released - cleaned, released - scored) AS hours_behind  -- worst gap
         FROM newest
       evaluation:                                   # when to send the email
@@ -40,8 +40,8 @@ resources:                                          # bundle resources
       warehouse_id: ${var.warehouse_id}             # looked up by name at deploy time; no ID in the repo
       query_text: |                                 # rows Silver set aside in the newest 24 released hours
         SELECT COUNT(*) AS new_rejected_rows                                      -- rows set aside
-        FROM workspace.fraud.silver_rejected_transactions                         -- the rejected shelf
-        WHERE step > (SELECT MAX(step) FROM workspace.fraud.release_log
+        FROM ${var.catalog}.${var.schema}.silver_rejected_transactions                         -- the rejected shelf
+        WHERE step > (SELECT MAX(step) FROM ${var.catalog}.${var.schema}.release_log
                       WHERE status = 'released') - 24
       evaluation:                                   # when to send the email
         source:                                     # the number tested

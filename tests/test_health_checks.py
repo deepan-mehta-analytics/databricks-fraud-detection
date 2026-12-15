@@ -77,7 +77,8 @@ def test_queries_are_read_only_and_use_the_project_schema():  # spec §5.2-5.3
     for check in load_checks().values():                                 # each check
         sql = check["query_text"]                                        # the question
         assert re.match(r"\s*(SELECT|WITH)\b", sql)                      # a read
-        assert "workspace.fraud." in sql                                 # project location, like gold.sql
+        assert "${var.catalog}.${var.schema}." in sql                   # location from the bundle target (G-25)
+        assert "workspace.fraud" not in sql                              # never typed
         assert not re.search(r"\b(INSERT|MERGE|UPDATE|DELETE|DROP|TRUNCATE|CREATE)\b", sql, re.I)  # nothing changes data
 
 
@@ -85,14 +86,14 @@ def test_stage_check_counts_released_hours_only():  # Review Focus 4: held hours
     sql = load_checks()["fraud_health_stages_behind"]["query_text"]      # stages question
     assert "status = 'released'" in sql                                  # held hours excluded
     for table in ("bronze_transactions", "silver_transactions", "transaction_risk_scores"):  # the three stages compared
-        assert f"workspace.fraud.{table}" in sql                         # each read
+        assert f"${{var.catalog}}.${{var.schema}}.{table}" in sql         # each read
     assert "fraud_alerts" not in sql                                     # Gold left out (an hour may flag nothing)
     assert "AS hours_behind" in sql                                      # the column the condition tests
 
 
 def test_rejected_check_looks_at_the_newest_24_released_hours():  # spec §5.3
     sql = load_checks()["fraud_health_rejected_rows"]["query_text"]      # rejected question
-    assert "workspace.fraud.silver_rejected_transactions" in sql         # the rejected shelf
+    assert "${var.catalog}.${var.schema}.silver_rejected_transactions" in sql  # the rejected shelf
     assert "status = 'released'" in sql and "- 24" in sql                # window ends at the newest released hour
     assert "AS new_rejected_rows" in sql                                 # the column the condition tests
 
@@ -129,7 +130,7 @@ def test_editor_checks_ask_the_deployed_questions():  # sheet V1a/V1b must test 
     squash = lambda text: " ".join(text.split())                         # ignore spacing and line breaks
     sql_file = squash((ROOT / "sql" / "62_verify_health_checks.sql").read_text(encoding="utf-8"))  # editor checks
     for check in load_checks().values():                                 # each deployed question
-        assert squash(check["query_text"]) in sql_file                   # appears word for word
+        assert squash(check["query_text"].replace("${var.catalog}.${var.schema}", "workspace.fraud")) in sql_file  # word for word, at dev's location
 
 
 def test_queries_survive_being_wrapped():  # review I1: the alert engine may wrap query_text, so no closing ; or trailing comment
@@ -142,4 +143,4 @@ def test_queries_survive_being_wrapped():  # review I1: the alert engine may wra
 def test_an_empty_stage_counts_as_fully_behind():  # review I2: GREATEST skips NULLs, so an empty stage must read as 0
     sql = load_checks()["fraud_health_stages_behind"]["query_text"]      # stages question
     for table in ("bronze_transactions", "silver_transactions", "transaction_risk_scores"):  # each compared stage
-        assert f"COALESCE((SELECT MAX(step) FROM workspace.fraud.{table}), 0)" in sql, table  # empty -> hour 0
+        assert f"COALESCE((SELECT MAX(step) FROM ${{var.catalog}}.${{var.schema}}.{table}), 0)" in sql, table  # empty -> hour 0
