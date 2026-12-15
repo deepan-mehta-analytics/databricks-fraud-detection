@@ -23,6 +23,15 @@ tests without a Spark install.
 - `ingest.py` — consumer: one Auto Loader stream from the landing folder
   into the Bronze table (`Trigger.AvailableNow`).
 
+`fraud_model/` (Phase 4, no Spark; pandas and scikit-learn):
+
+- `windows.py` — training and comparison windows, the label delay and defaults.
+- `features.py` — the one feature builder used by training, scoring and evaluation.
+- `metrics.py` — precision and recall at 50 alerts per hour, and PR-AUC.
+- `training.py` — model builders, the comparison, a scoring helper and importances.
+- `scoring.py` — the scoring decision-log schema and rows.
+- `runtime.py` — library-version checks and the "no model yet" guard.
+
 `fraud_silver/`:
 
 - `expected.py` — the local reference model of the Silver pipeline (Bronze

@@ -53,7 +53,7 @@ Databricks Certified Data Engineer Associate syllabus versus what this
 project actually demonstrates.
 
 Moved to [exam-guide-map.md](exam-guide-map.md) (guide Exam Guide - August 2026,
-checked 2026-11-08; same exam and items as the May 2026 guide first used): 18 ✅ / 6 🟡 / 9 ⬜ of 33 (updated 2026-11-02; 6b added evidence, no status change).
+checked 2026-11-08; same exam and items as the May 2026 guide first used): 19 ✅ / 6 🟡 / 8 ⬜ of 33 (updated 2026-12-15: 5.2 shown and 5.4 partly shown after the G-25 check target).
 
 ---
 

@@ -6,7 +6,7 @@
 
 **Why real teams use it:** Retries and dependencies keep a pipeline self-healing and correctly ordered without manual babysitting, and schedules give hands-off, repeatable runs ([docs](https://docs.databricks.com/aws/en/jobs/configure-task.html), checked 2026-09-27).
 
-**How this repo uses it:** A three-task job runs `release`, then `ingest`, then `silver` (`depends_on`). `silver` is a pipeline task: it starts one update of the Lakeflow pipeline and finishes when that update does ([docs](https://docs.databricks.com/aws/en/jobs/pipeline), checked 2026-10-08). `ingest` is set to `max_retries: 1` to recover from a schema-change restart, and a 10-minute cron schedule is defined but paused — every real run so far used a manual "Run now". See [job definition](../../../resources/fraud_ingest_job.yml).
+**How this repo uses it:** The job began with three tasks, `release`, then `ingest`, then `silver` (`depends_on`); it now has ten, adding `score`, `gold`, `monitor`, two dashboard refreshes and two health checks that run with Run if: All done. `silver` is a pipeline task: it starts one update of the Lakeflow pipeline and finishes when that update does ([docs](https://docs.databricks.com/aws/en/jobs/pipeline), checked 2026-10-08). `ingest` is set to `max_retries: 1` to recover from a schema-change restart, and a 10-minute cron schedule is defined but paused — every real run so far used a manual "Run now". See [job definition](../../../resources/fraud_ingest_job.yml).
 
 **What was verified:** 2026-09-24, workspace run: the new-column job failed once by design and succeeded on the automatic retry (`a6b108c`). 2026-10-06, workspace run S1: all three tasks succeeded in order, with the pipeline task updating the Silver views (`14fa8b3`).
 

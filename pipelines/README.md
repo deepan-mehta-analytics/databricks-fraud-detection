@@ -31,6 +31,7 @@ its own (`full_refresh: false`).
 
 **Location:** the catalog and schema come from the bundle variables
 `catalog` / `schema` in `databricks.yml`, shared by the job and the
-pipeline (the pipeline reads Bronze as `${bronze_table}`). Change them
+pipeline (the pipeline reads Bronze as `${bronze_table}`). Since `v0.6.1` every other layer
+follows the same two variables too (G-25). Change them
 there and redeploy, not in the job's Run now parameters, or the job and the
 pipeline would point at different places.
