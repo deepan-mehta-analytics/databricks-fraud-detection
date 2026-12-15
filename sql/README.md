@@ -1,9 +1,21 @@
 # sql/
 
-Unity Catalog DDL and verification queries. Every file is written for the
-default bundle variables (`workspace.fraud`). Grants target groups, never
-roles (G-06). The names are written out, not read from the bundle variables,
-so another catalog needs edits here; making them parameters is open (G-25).
+Unity Catalog DDL and verification queries. Grants target groups, never
+roles (G-06). Two kinds of file live here (G-25, resolved in `v0.6.1`):
+
+- **Job task files** (`gold/`, `monitoring/`) never type the location. They
+  start with `USE CATALOG IDENTIFIER(:catalog); USE SCHEMA IDENTIFIER(:schema);`
+  and the job passes both values from the bundle target. To run one by hand
+  in the SQL editor, fill the two parameter boxes first (`workspace`, `fraud`);
+  empty boxes stop it with `PARSE_EMPTY_STATEMENT`.
+- **Scripts run by hand** (the numbered files below) are written for
+  `workspace.fraud` and say so in a `-- Location:` header line. To use one
+  against another target, such as the throwaway `check` target's
+  `fraud_check` schema, edit its names.
+
+The notebooks run by hand (`01`, `06`, `07`, `99_reset`) also default to
+`workspace` / `fraud` in their widgets; change the widgets for another target.
+`tests/test_no_fixed_location.py` keeps typed locations out of deployed files.
 
 - `10_fraud_ingest_setup.sql` — run once, user-run, in the SQL editor.
   Idempotent (`CREATE ... IF NOT EXISTS`). Creates the `workspace.fraud`

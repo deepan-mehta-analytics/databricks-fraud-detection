@@ -16,6 +16,10 @@ always beside a ✓ or ✕), and both support hour sliders, click-to-filter and
 drill-through: a run opens Run detail, and a reviews hour opens the model
 page through its one-hour picker (ADR 0012).
 
+Their queries name tables without a catalog or schema; the bundle sets both
+through `dataset_catalog` and `dataset_schema`, so each target's copy reads its
+own schema (G-25).
+
 Both files are **generated**. Edit `src/fraud_monitoring/dashboards.py`, then
 run `python scripts/build_dashboards.py`; a test fails if the files and the
 code disagree. Both dashboards use viewer credentials (`embed_credentials:

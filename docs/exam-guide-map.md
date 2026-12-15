@@ -9,7 +9,7 @@ Same exam as the "Exam Guide - May 2026" this map was first built from (fetched 
 the same 7 sections, weights and 33 items; only the wording of a few items changed.
 Re-checks are logged in [`exam-guide-delta.md`](exam-guide-delta.md).
 
-**Coverage:** 18 ✅ shown · 6 🟡 designed · 9 ⬜ not started, of 33 items.
+**Coverage:** 19 ✅ shown · 6 🟡 designed · 8 ⬜ not started, of 33 items.
 **Plan:** 23 planned · 7 stretch · 3 not planned.
 
 Status: ✅ shown (code or a verified run in this repo, covering the item's core — a partial ✅ says exactly what's missing in the Skill column), 🟡 designed (cites a public ADR or a `docs/GAPS.md` row, not built to the item's core), ⬜ not started.
@@ -59,9 +59,9 @@ Status: ✅ shown (code or a verified run in this repo, covering the item's core
 | # | Official item (own words) | Skill in this repo | Evidence | Status | Plan tier |
 |---|---|---|---|---|---|
 | 5.1 | Git Folders in the workspace UI: branches, commit, push, pull requests | partial: clone only — a public GitHub repo was cloned into a workspace Git Folder for code delivery (GAPS G-12); branches, commits, pushes and pull requests from the workspace UI were not exercised | [GAPS G-12](GAPS.md) | 🟡 | planned |
-| 5.2 | Bundle variables and target overrides for dev, test and prod | partial: bundle variables `catalog` and `schema` feed the job defaults, the pipeline target and the pipeline's Bronze source, deployed and used on the real runs; there is only one `dev` target, so no target overrides yet (planned as a Phase 3 add-on) | [databricks.yml](../databricks.yml), `11fbd03` | 🟡 | planned |
-| 5.3 | Deploy bundles to package and promote jobs, pipelines and other assets across environments | partial: single dev target — the Asset Bundle was deployed from the workspace UI with no CLI or token (GAPS G-11), and it now packages the three-task job and the Silver pipeline together (deployed 2026-10-06); promoting across multiple environments is not shown, since only one target exists | [databricks.yml](../databricks.yml), [job definition](../resources/fraud_ingest_job.yml), [pipeline](../resources/fraud_silver_pipeline.yml), [GAPS G-11](GAPS.md) | 🟡 | planned |
-| 5.4 | The Databricks CLI to validate and deploy bundles in automated CI/CD | Not built yet — planned as a Phase 3 add-on: CI deploy with the Databricks CLI from a protected GitHub environment (main-only, approval required). Keyless OIDC federation is not possible on Free Edition (no account console); a one-time OIDC demo on a free trial is optional | — | ⬜ | planned |
+| 5.2 | Bundle variables and target overrides for dev, test and prod | partial: two targets. `dev` and a throwaway `check` target that overrides `schema` to `fraud_check`; every task, both dashboards and both alerts take the `catalog`/`schema` variables (G-25, `v0.6.1`). One `check` run built every layer in its own schema while dev stayed identical (2026-12-15). No test or prod target yet | [databricks.yml](../databricks.yml), `e684dbc`, GAPS §9 ([concept note](concepts/5-implementing-ci-cd/bundle-targets-and-variables.md)) | ✅ | planned |
+| 5.3 | Deploy bundles to package and promote jobs, pipelines and other assets across environments | partial: two targets — `dev` deployed from the workspace UI with no token (GAPS G-11) and a throwaway `check` target deployed, run and destroyed from the Databricks CLI (2026-12-15, GAPS §9); both share one deployment record; and it now packages the three-task job and the Silver pipeline together (deployed 2026-10-06); promoting a release from one environment to the next (test to prod) is not shown | [databricks.yml](../databricks.yml), [job definition](../resources/fraud_ingest_job.yml), [pipeline](../resources/fraud_silver_pipeline.yml), [GAPS G-11](GAPS.md) | 🟡 | planned |
+| 5.4 | The Databricks CLI to validate and deploy bundles in automated CI/CD | partial (by hand, not in CI): `bundle validate`, `deploy`, `run` and `destroy` on the `check` target from the Databricks CLI (2026-12-15). CI deploys from a protected GitHub environment are planned as a Phase 3 add-on; keyless OIDC federation needs a paid account's console | GAPS §9 | 🟡 | planned |
 
 ## 6. Troubleshooting, Monitoring, and Optimization (10%)
 

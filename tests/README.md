@@ -1,6 +1,6 @@
 # tests/
 
-`python -m pytest -q` runs 251 tests, all local (no Databricks needed):
+`python -m pytest -q` runs 260 tests, all local (no Databricks needed):
 
 - `test_contract.py` — segment boundaries, file naming, transaction ID and
   timestamp derivation, schema hints, volume paths.
@@ -53,7 +53,9 @@
   cases, the late-alert rule for one payment and for a batch (the room left is filled first), and Silver
   payments per hour from the CSV simulation, plus the one-pass monitoring
   tallies and the `--monitoring` / `--since` printout.
-- `test_gold_sql.py` — text guards on the Gold and governance SQL: alerts
+- `test_gold_sql.py` — text guards on the Gold and governance SQL: every
+  job SQL file starts with `USE CATALOG/SCHEMA IDENTIFIER(:param)` and says
+  how to run it by hand, no project location typed in them, alerts
   are insert-only, the top-50 budget and tie-break, the late-alert rule,
   the label read only when closing cases, an export without account names,
   masks and the row filter exempting engineers and reviewers, a row filter
@@ -91,7 +93,11 @@
   System health check, the no-payment opening, only allowed HTML tags),
   the SQL-editor checks asking the deployed questions, and no address,
   URL or ID in any resource file.
+- `test_no_fixed_location.py` — no deployed file names `workspace.fraud` in
+  any spelling (backticks, spaces, `/Volumes/` paths, two-part names in
+  SQL), every hand-run script says where it points, and the `check` target
+  is a development copy with its own schema and the user in its name prefix.
 
 Notebook behavior, the Delta tables, the Silver pipeline and the model
-registry are verified by workspace runs (V1–V6, S1–S6, M1–M8, G1–G11, D1–D17, and P4 plus V1–V7 for alerting), not by this
+registry are verified by workspace runs (V1–V6, S1–S6, M1–M8, G1–G11, D1–D17, P4 plus V1–V7 for alerting, and C0–C5 plus V1 for the location change), not by this
 local suite.

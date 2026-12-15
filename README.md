@@ -50,6 +50,8 @@ A fraud verdict arrives **3 simulated days (72 hours) after** the payment, just 
 - 🔔 **Phase 6b — Alerting emails (done, `v0.6.0`)** — an email when a run fails or runs too long, and two health checks after every load
   - The checks ask "is any stage behind?" and "were any rows rejected?" and email engineers only, in plain words that can't be mistaken for a fraud alert
   - Proven without moving the data: a run made to fail on purpose still ran both checks and sent its failure email
+- 🧭 **Location from the bundle (done, `v0.6.1`)** — every layer now reads its catalog and schema from the deploy target, never from typed names
+  - Proven on a throwaway second target: one run built every layer in its own schema while the real data stayed identical, then it was deleted
 
 ---
 
@@ -67,11 +69,11 @@ A fraud verdict arrives **3 simulated days (72 hours) after** the payment, just 
 [![AI/BI Dashboards](https://img.shields.io/badge/AI%2FBI_Dashboards-As_Code-FF3621?style=for-the-badge&logo=databricks&logoColor=white)](https://docs.databricks.com/aws/en/dashboards/)
 
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![pytest](https://img.shields.io/badge/pytest-251_passing-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](tests/README.md)
+[![pytest](https://img.shields.io/badge/pytest-260_passing-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](tests/README.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/deepan-mehta-analytics/databricks-fraud-detection/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/deepan-mehta-analytics/databricks-fraud-detection/actions)
 [![Release](https://img.shields.io/github/v/release/deepan-mehta-analytics/databricks-fraud-detection?style=for-the-badge&logo=github)](https://github.com/deepan-mehta-analytics/databricks-fraud-detection/releases)
-[![Status](https://img.shields.io/badge/Status-v0.6.0_Alerting_Released-brightgreen?style=for-the-badge)](PROJECT-STATUS.md)
-[![Exam coverage](https://img.shields.io/badge/DE_Associate-18%2F33_shown-blue?style=for-the-badge)](docs/exam-guide-map.md)
+[![Status](https://img.shields.io/badge/Status-v0.6.1_Released-brightgreen?style=for-the-badge)](PROJECT-STATUS.md)
+[![Exam coverage](https://img.shields.io/badge/DE_Associate-19%2F33_shown-blue?style=for-the-badge)](docs/exam-guide-map.md)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
 ---
@@ -91,10 +93,11 @@ stream through **Auto Loader into a Unity Catalog medallion layout**.
 - **Replayable event stream**: a splitter turns the CSV into 743 hourly JSON Lines files, and a release task drops them into a landing volume a few hours at a time
 - **Auto Loader ingest**: incremental file discovery, pinned schema hints, `addNewColumns` schema evolution, rescued data, and an exactly-once checkpoint on a UC Volume
 - **Staged failure scenarios**: duplicate delivery, late arrival, a new column mid-stream and malformed values, each switched on per run and each proven with a SQL check
-- **Jobs as code**: a Databricks job (release → ingest → silver, plus a `score` task from Phase 4, a `gold` SQL task from Phase 5, a `monitor` SQL task with two dashboard refreshes from Phase 6a, and two health-check alert tasks from Phase 6b) and the Silver pipeline, declared in an Asset Bundle with shared catalog/schema variables and deployed from the workspace UI, with no token
+- **Jobs as code**: a Databricks job (release → ingest → silver, plus a `score` task from Phase 4, a `gold` SQL task from Phase 5, a `monitor` SQL task with two dashboard refreshes from Phase 6a, and two health-check alert tasks from Phase 6b) and the Silver pipeline, declared in an Asset Bundle with shared catalog/schema variables and two targets (`dev`, plus a throwaway `check` target in its own schema), deployed from the workspace UI with no token or from the Databricks CLI
 - **Guarded parameters**: scenario settings that can't take effect raise an error before any file is copied
-- **Tested and CI-gated**: 251 local tests, and a GitHub Actions job running hygiene checks plus tests on every push
-- **Exam-skills coverage map**: every Data Engineer Associate exam item mapped to repo evidence (18 of 33 shown), with short concept notes in [`docs/concepts/`](docs/concepts/)
+- **Tested and CI-gated**: 260 local tests, and a GitHub Actions job running hygiene checks plus tests on every push
+- **Exam-skills coverage map**: every Data Engineer Associate exam item mapped to repo evidence (19 of 33 shown), with short concept notes in [`docs/concepts/`](docs/concepts/)
+- **Every layer follows the deploy target** (`v0.6.1`): the job passes the bundle's `catalog` and `schema` to every task; the SQL tasks start with `USE CATALOG IDENTIFIER(:catalog)`, the dashboards and health checks take them from the bundle, and a CI guard fails on any typed location. A throwaway `check` target proved it, deployed and run from the Databricks CLI, then destroyed
 
 **✅ Implemented and verified (Phase 3: Silver)**
 
@@ -166,12 +169,12 @@ stream through **Auto Loader into a Unity Catalog medallion layout**.
 | 🏛️ Governance | Unity Catalog: schema, 4 Volumes, 3 groups, grants, row filter, column masks, governed tags | Files, checkpoints and tables under one namespace; per-group access proven with a second user (G-06), tag-based policy probed (G-19) |
 | 💾 Checkpoints | Unity Catalog Volume | DBFS root is deprecated (G-03) |
 | 🤖 ML | scikit-learn 1.7.2, MLflow, Unity Catalog model registry | Gradient-boosted trees vs a logistic baseline, experiment tracking, versioned models with `@champion` / `@challenger` aliases |
-| 🧩 Orchestration | Databricks Jobs + Asset Bundle (`databricks.yml`) | Ten-task ingest job (release, ingest, the Silver pipeline task, score, a `gold` and a `monitor` SQL task on the SQL warehouse, found by name at deploy time, then two dashboard refreshes and two health-check alert tasks), an on-demand training job, the pipeline and two dashboards, as code, deployed from the workspace UI (G-11) |
+| 🧩 Orchestration | Databricks Jobs + Asset Bundle (`databricks.yml`) | Ten-task ingest job (release, ingest, the Silver pipeline task, score, a `gold` and a `monitor` SQL task on the SQL warehouse, found by name at deploy time, then two dashboard refreshes and two health-check alert tasks), an on-demand training job, the pipeline and two dashboards, as code; `dev` deployed from the workspace UI (G-11), the `check` target from the Databricks CLI |
 | 📊 Monitoring | AI/BI dashboards (`.lvdash.json` built from Python), plain views over Gold, Silver and `system.lakeflow` | Fraud operations and platform health pages with one theme, sliders, cross-filtering and drill-through; verified 2026-10-15 to 2026-10-28 ([ADR 0012](docs/adr/0012-monitoring-dashboards-and-views.md)) |
 | 🔔 Alerting | Job notifications + SQL alerts (bundle `alerts`, SQL alert tasks) | Failure and 30-minute emails, two health checks after every load, plain-words HTML email bodies; verified 2026-11-02 ([ADR 0013](docs/adr/0013-alerting-emails-and-health-checks.md)) |
 | 🔗 Code delivery | Databricks Git folder | Workspace runs use this repo at a known commit (G-12) |
 | 🐍 Language | Python 3.11, SQL | Splitter, release logic, scenario transforms, local Silver and Gold reference models (stdlib only); model code with scikit-learn and pandas; Silver and Gold in SQL |
-| 🧪 Testing | pytest (251 tests), PyYAML | Contract, split, scenarios, release, ingest options, job and pipeline definitions, Silver reference model and SQL guards, model windows, features, metrics, training and scoring, Gold calculator and Gold/governance SQL guards, monitoring SQL and dashboard guards, health-check and job-email guards |
+| 🧪 Testing | pytest (260 tests), PyYAML | Contract, split, scenarios, release, ingest options, job and pipeline definitions, Silver reference model and SQL guards, model windows, features, metrics, training and scoring, Gold calculator and Gold/governance SQL guards, monitoring SQL and dashboard guards, health-check and job-email guards, a guard against typed catalog and schema names |
 | ⚙️ CI | GitHub Actions | Hygiene check + the full local pytest suite on every push |
 | 📊 Data | PaySim (CC BY-SA 4.0) | Synthetic mobile-money transactions with fraud labels |
 
@@ -335,7 +338,7 @@ flowchart LR
 
 | Phase | Layer | Status |
 |---|---|---|
-| 0 | Research, gaps register, ADRs | ✅ 23 of 26 gaps resolved (G-24 partly verified; G-25 and G-26 opened by a 2026-11-25 review); ADRs 0001–0013 recorded (0004, 0005 superseded) |
+| 0 | Research, gaps register, ADRs | ✅ 24 of 26 gaps resolved (G-24 partly verified; G-26 open; G-25 resolved 2026-12-15); ADRs 0001–0013 recorded (0004, 0005 superseded) |
 | 1 | Scaffolding, CI | ✅ Done |
 | 2 | Ingest to Bronze | ✅ Verified 2026-09-24 |
 | 3 | Silver and features | ✅ Verified 2026-10-06/07 (S1–S6) |
@@ -414,9 +417,9 @@ databricks-fraud-detection/
 │   ├── fraud_dashboards.yml       ← the two dashboards, viewer credentials, group permissions
 │   ├── fraud_train_job.yml        ← on-demand training job
 │   └── fraud_silver_pipeline.yml  ← Silver Lakeflow pipeline (serverless, triggered)
-├── databricks.yml                 ← Asset Bundle root (dev target, catalog/schema variables, warehouse lookup)
+├── databricks.yml                 ← Asset Bundle root (dev + throwaway check target, catalog/schema variables, warehouse lookup)
 │
-├── tests/                         ← 251 pytest tests (see tests/README.md)
+├── tests/                         ← 260 pytest tests (see tests/README.md)
 ├── docs/
 │   ├── adr/                       ← ADRs 0001–0013
 │   ├── GAPS.md                    ← brief-vs-reality register + accepted limitations
@@ -455,7 +458,7 @@ python -m pip install -r requirements-dev.txt
 
 #### 2. Run the checks
 ```bash
-python -m pytest -q      # 251 local tests (or: make test)
+python -m pytest -q      # 260 local tests (or: make test)
 make check-hygiene       # no local-only or secret file is tracked
 make help                # lint / deploy / teardown are stubs until their phase lands
 ```
@@ -464,7 +467,7 @@ make help                # lint / deploy / teardown are stubs until their phase 
 
 This is the path used for the Bronze (2026-09-24), Silver (2026-10-06/07),
 model (2026-10-08 to 2026-10-11), Gold (2026-10-11 to 2026-10-13) and
-monitoring (2026-10-15 to 2026-10-28) and alerting (2026-11-02) verifications. Every step is done by hand in the workspace UI.
+monitoring (2026-10-15 to 2026-10-28) and alerting (2026-11-02) verifications. Every step is done by hand in the workspace UI; step 20 shows the same deploy from the Databricks CLI.
 
 1. **Git folder**: Workspace → Home → Create → Git folder → this repo's URL. A public clone needs no token (G-12)
 2. **Setup SQL**: in the SQL editor, on a **SQL warehouse**, run `sql/10_fraud_ingest_setup.sql` once
@@ -500,6 +503,7 @@ monitoring (2026-10-15 to 2026-10-28) and alerting (2026-11-02) verifications. E
 
 18. **Monitoring**: Pull, then Deploy. That adds the `monitor` task, the two dashboard refreshes and the dashboards *Fraud operations* and *Platform health*. After the next `fraud-ingest` run, open them from **Dashboards**. Platform health is refreshed by the job before Databricks records that run, so click **Refresh** on it about an hour later. Print the expected numbers with `python scripts/expected_gold.py --csv data/paysim.csv --monitoring` and compare them with `sql/61_verify_monitoring.sql`: each after-run block returns one row ending in `all_as_expected`. Dashboard changes go through `src/fraud_monitoring/dashboards.py`: run `python scripts/build_dashboards.py`, commit the regenerated JSON, then Pull and Deploy. Never edit the deployed dashboard in the UI, because the next deploy overwrites it
 19. **Alerting**: Pull, then Deploy. That adds the failure and 30-minute emails, the two health checks (Alerts → "System health check: …", schedules paused) and their two job tasks; the emails go to whoever deployed. Open `sql/62_verify_health_checks.sql` and run each block on its own: V1a and V1b are the checks' own questions (0 when all is well). To see a failure email without moving any data, run `fraud-ingest` once with `steps_per_run=0`: `release` stops before copying anything, and both checks still run
+20. **A second target (CLI)**: with the [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/) logged in to the workspace, `databricks bundle validate -t check`, `databricks bundle deploy -t check`, then `databricks bundle run -t check fraud_ingest`. Every resource is named `[check <you>] …` and every table lands in `workspace.fraud_check`; dev is untouched. Clean up with `databricks bundle destroy -t check` (it deletes the pipeline's tables too) and `DROP SCHEMA workspace.fraud_check CASCADE`. To run a job SQL file by hand in the SQL editor, fill its `catalog` and `schema` parameter boxes first
 
 The daily compute limit fits about 3–4 full job runs (G-08), so spread steps 11–17 over several days if needed.
 
@@ -514,7 +518,7 @@ pytest).
 ## 🧪 Tests
 
 ```bash
-python -m pytest -q      # → 251 passed
+python -m pytest -q      # → 260 passed
 ```
 
 | File | What it covers |
@@ -535,13 +539,14 @@ python -m pytest -q      # → 251 passed
 | `test_model_scoring.py` | Decision-log schema and rows; the scoring code never reads the label |
 | `test_model_runtime.py` | Only "not found" skips scoring; MLflow 3 and matching scikit-learn versions required |
 | `test_gold_expected.py` | Gold calculator: alerts capped at 50 per hour, closing cutoff 72 hours back, closed cases, the late-alert rule for one payment and for a batch |
-| `test_gold_sql.py` | Gold and governance SQL guards: insert-only alert log, tie-break, late rule, label read only when closing cases, run-as check, names from Silver, masks and filter exempting trusted groups, per-table grants, no real storage path or account ID in tracked files |
+| `test_gold_sql.py` | Gold and governance SQL guards: the `USE CATALOG/SCHEMA IDENTIFIER(:param)` header on every job SQL file, insert-only alert log, tie-break, late rule, label read only when closing cases, run-as check, names from Silver, masks and filter exempting trusted groups, per-table grants, no real storage path or account ID in tracked files |
 | `test_monitoring_sql.py` | Monitoring SQL guards: views and grants only, every column commented, the label read only behind the 72-hour clock, an hour ready only once Gold closed it, waiting hours counted for every reader, fraud summed once per hour, jobs matched by name, no ID columns, each after-run check one row with a verdict |
 | `test_dashboards.py` | The two dashboards: committed JSON equals the builder, only each audience's views, a "How to read it" line per chart, a word list (the same words in this README), a jargon guard, the theme on both, meaning colours as bare hex, exported cell-rule and number-format shapes, readable hours, sliders and pickers bound to the right datasets, the drill-through picker on the model page, UTC time labels, viewer credentials and group permissions, and the wording for a manager's empty queue, the refresh lag and a blank total after a click |
+| `test_no_fixed_location.py` | No deployed file types `workspace.fraud` in any spelling (backticks, spaces, `/Volumes/` paths, two-part names in SQL); the hand-run scripts say where they point; the `check` target is a development copy with its own schema and the user in its name prefix |
 | `test_health_checks.py` | The two health checks: approved names, paused schedules, fire above 0, one email then "back to normal" to the deploying user only, read-only queries over released hours, an empty stage counted as fully behind, no closing `;`, the exact email wording ("System health check:" subject, the no-payment opening, only allowed HTML tags), the editor checks asking the deployed questions, and no address or ID in any resource file |
 
 Notebook behaviour, the Delta tables and Auto Loader itself are verified by
-workspace runs (V1–V6, S1–S6 for Silver, M1–M8 for the model, G1–G11 for Gold, D1–D17 for monitoring, P4 and V1–V7 for alerting), not by this local suite. File-by-file detail is in
+workspace runs (V1–V6, S1–S6 for Silver, M1–M8 for the model, G1–G11 for Gold, D1–D17 for monitoring, P4 and V1–V7 for alerting, C0–C5 and V1 for the location change), not by this local suite. File-by-file detail is in
 [`tests/README.md`](tests/README.md).
 
 ---
@@ -846,6 +851,27 @@ is the 54 full hours, where the budget forces a real choice:
 - A guarded setting gave a real failure email without moving any data, so none of the Phase 6a numbers or screenshots changed.
 - The email wording was tested before release: the drill read as one long paragraph showing "5.0 rows", so the body became short labelled paragraphs with the number at the end of a label.
 
+### 🧭 Location from the bundle (`v0.6.1`), checked 2026-12-15
+
+> Same workspace, code at `e684dbc`. A throwaway `check` target (schema
+> `fraud_check`) was deployed, run and destroyed from the Databricks CLI; dev was
+> redeployed from the workspace UI. Both use the same deployment record.
+
+| Check | Expected | Measured |
+|---|---|---|
+| C0 `check` deploy | only new `[check …]` resources | ✅ after one fix: development mode refused a name prefix without the user in it |
+| C1 `check` run | every layer built in `fraud_check` | ✅ 10 of 10 tasks, 7.5 min; Bronze and Silver 893 rows (hours 337–342); Gold empty, as no model was trained there |
+| C2 dev data during that run | unchanged | ✅ all 7 layers identical |
+| C3–C4 `[check]` dashboards and health checks | read `fraud_check` | ✅ 14 of 14 datasets; both alerts; "stages behind" fired and emailed |
+| C5 dev's run history views | no `[check]` runs | ✅ 0 rows |
+| D1 clean-up | nothing left | ✅ 7 resources and the schema deleted |
+| V1 dev redeploy (UI) and run | no duplicates; dev still reads `fraud` | ✅ 0 created, 2 changed, 7 unchanged; run 7m 5s; views rebuilt with no typed location |
+
+💡 **What the location check shows.**
+- One variable change moved every layer, including Gold, the views, the dashboards and the alerts, which was not true before (G-25).
+- A deploy from the UI and one from the CLI share one record, so neither duplicates the other's resources.
+- The dev run released no new hours because its default batch was already fully released; the proof is that its views were rebuilt from the new files.
+
 ---
 
 ## 🧩 Key Design Choices
@@ -899,6 +925,8 @@ the evidence and the alternatives rejected. Full narrative:
 | Alerting | Checks run as the job's last tasks with Run if: All done; their own schedules paused | They check right after new data lands, spend no extra runs, and still run after a failure (measured, V4) | The same, plus a scheduled heartbeat that notices when the job itself stops running |
 | Alerting | Subjects start "System health check:", the body opens with "no payment needs review", engineers only | Readers such as managers can't mistake a pipeline email for news about fraud; need-to-know | Separate channels per audience, with fraud alerts in a case tool |
 | Alerting | Fixed limits: any failure, over 30 minutes, more than 0 hours behind, any rejected row | Simple rules a reader can check against the dashboard; 30 minutes is nearly twice the slowest run (17m 9s) | Limits tuned over weeks of history to avoid false alarms |
+| Environments | Every task takes the catalog and schema from the bundle target; SQL files start with `USE … IDENTIFIER(:param)` | One variable moves every layer; a CI guard stops typed names coming back (G-25) | dev/test/prod targets promoted by CI |
+| Environments | A throwaway `check` target in its own schema, deployed and destroyed from the CLI | Proves a change end to end without touching dev's data; development mode prefixes every name with the user | Short-lived per-branch targets created by CI |
 | Testing | A pure-Python reference model checks the SQL's results row for row | CI can't run Spark; the workspace runs were compared with an independent calculation | Integration tests on a dev workspace in CI |
 
 ---
@@ -941,7 +969,7 @@ designed for and ready to adopt on a paid workspace.
 | Access control | Tag-based policies (ABAC) at catalog or schema level | Many tables, new ones added often | 🟡 probed on a scratch table (G-19) |
 | Job identity | The job runs as the owner, an engineer | Single developer | ✅ |
 | Job identity | A service principal in its own exempt group | A team, with audited automation | 🔜 Phase 3 add-on |
-| Environments | One `dev` bundle target with shared variables | Single developer | ✅ (ingest and Silver; Gold, governance and monitoring still name the catalog directly, G-25) |
+| Environments | One `dev` bundle target with shared variables | Single developer | ✅ every layer, plus a throwaway `check` target (G-25, `v0.6.1`) |
 | Environments | dev/test/prod targets with CI deploys | A team, with promotion gates | 🔜 Phase 3 add-on |
 | CI deploy identity | Stored credential in a protected GitHub environment | Single workspace, no account console | 🔜 Phase 3 add-on |
 | CI deploy identity | Keyless OIDC federation from GitHub Actions | A team; no long-lived secrets | 💼 production option: needs the Databricks account console of a paid account ([docs](https://docs.databricks.com/aws/en/dev-tools/auth/oauth-federation-policy), checked 2026-09-27) |
@@ -951,9 +979,9 @@ designed for and ready to adopt on a paid workspace.
 ## 🎓 Exam Alignment
 
 This repo doubles as verifiable skills coverage for the **Databricks
-Certified Data Engineer Associate** exam guide: 18 of 33 official items are
+Certified Data Engineer Associate** exam guide: 19 of 33 official items are
 shown with real code or a verified run, 6 more are designed (an ADR or a
-`docs/GAPS.md` row), and 9 are not started. See the full breakdown in
+`docs/GAPS.md` row), and 8 are not started. See the full breakdown in
 [`docs/exam-guide-map.md`](docs/exam-guide-map.md), and the study notes
 building toward it in [`docs/concepts/`](docs/concepts/). This is a skills
 coverage map, not exam prep. Several ✅ rows are partial rather than
@@ -990,8 +1018,8 @@ shown.
 - **The job runs as the owner**, not a service principal; the Gold SQL refuses to run if that identity isn't an engineer (GAPS §3, G-RUNAS)
 - **Late payments shown in tests only**: each replayed hour is one file, so a single payment never arrives after its hour was alerted. The workspace proved a late *hour*; the late-payment rule is proven by the calculator and a SQL guard (GAPS §3, G-LATE)
 - **Tag-based policy on a scratch table only**: the live Gold tables keep per-table masks, because mixing both on one table is listed as unsupported (GAPS §3, G-POLICY)
-- **Three gaps open**: 23 of the 26 rows in [`docs/GAPS.md`](docs/GAPS.md) are resolved. G-24 is partly verified (the duration email is configured but unproven). G-25 and G-26 came from a review against the Lakeflow docs on 2026-11-25 (both below). The total cost is ₹0 (G-09); on Free Edition the practical limit is the unpublished daily compute quota (G-08), which a paid workspace removes
-- **Catalog and schema are not yet variables everywhere**: ingest and Silver take them from the bundle variables, but the Gold, governance and monitoring SQL, the health checks and the dashboards still name `workspace.fraud` directly (197 references in 18 files, counting the verify scripts). A second target would move Bronze and Silver but not the rest. Planned fix: pass them as parameters like the ingest job, with a CI guard (GAPS G-25)
+- **Two gaps open**: 24 of the 26 rows in [`docs/GAPS.md`](docs/GAPS.md) are resolved. G-24 is partly verified (the duration email is configured but unproven). G-26 came from a review against the Lakeflow docs on 2026-11-25 (below); G-25 from the same review was fixed in `v0.6.1`. The total cost is ₹0 (G-09); on Free Edition the practical limit is the unpublished daily compute quota (G-08), which a paid workspace removes
+- **Hand-run scripts keep fixed names**: the setup, verify and governance scripts run in the SQL editor and the notebooks run by hand are written for `workspace.fraud` and say so; using them on another target means editing their names or widgets. The job SQL files run by hand need their two parameter boxes filled first (G-25)
 - **Bronze runs outside the pipeline**: Bronze is a separate Auto Loader job, not a streaming table inside the Silver pipeline, so it has its own engine and its quality isn't on the pipeline's Data quality tab. A 2026-11-25 review found one of ADR 0007's three reasons for the split weak; whether to move Bronze in is open (GAPS G-26)
 - **Exam items out of scope for this project**: 2.2 (COPY INTO), 2.4 (Lakeflow Connect) and 2.5 (JDBC/ODBC/REST landing) are not planned — see [`docs/exam-guide-map.md`](docs/exam-guide-map.md) for why
 - **Free Edition tier choices are listed as production options, not here**: Kafka, Real-Time Mode, external tables, online tables, notification destinations, keyless OIDC deploys and an unmetered daily quota all need a paid workspace; see the 💼 rows in [Scaling Considerations](#-scaling-considerations)
@@ -1000,8 +1028,9 @@ shown.
 
 ## 🔜 Roadmap
 
-- [x] Phase 0: research and ADRs (23 of 26 gaps resolved, G-24 partly, G-25 and G-26 open from the 2026-11-25 review; ADRs 0001–0013 recorded, 0004 and 0005 superseded)
-- [ ] Review follow-ups (after the exam course work): catalog and schema as parameters everywhere (G-25); decide whether Bronze moves into the pipeline (G-26)
+- [x] Phase 0: research and ADRs (24 of 26 gaps resolved, G-24 partly, G-26 open from the 2026-11-25 review; ADRs 0001–0013 recorded, 0004 and 0005 superseded)
+- [x] Review follow-up: catalog and schema from the bundle everywhere, proven on a throwaway `check` target, `v0.6.1` (G-25)
+- [ ] Review follow-up: Bronze moves into the Silver pipeline, `v0.7.0` (G-26)
 - [x] Phase 1: scaffolding and CI
 - [x] Phase 2: ingest to Bronze (44 unit tests at ship; workspace V1–V6 verified 2026-09-24)
 - [x] Phase 3: Silver (quality rules with quarantine, dedup on `transaction_id`, strict-past velocity features; workspace S1–S6 verified 2026-10-06/07)
@@ -1010,7 +1039,7 @@ shown.
 - [x] Phase 5: Gold alerts and Unity Catalog governance (3,154 then 3,268 alerts, every count matching the calculator; manager access proven with a second user; workspace G1–G11 verified 2026-10-11 to 2026-10-13)
 - [x] Phase 6a: monitoring view, `v0.5.0` (two AI/BI dashboards, restyled with sliders, click-to-filter and drill-through; workspace D1–D17 verified 2026-10-15 to 2026-10-28)
 - [x] Phase 6b: alerting emails, `v0.6.0` (failure and 30-minute emails, two health checks run by the job; workspace P4 and V1–V7 verified 2026-11-02)
-- [ ] Phase 6c: model monitoring, `v0.7.0`
+- [ ] Phase 6c: model monitoring, `v0.8.0`
 - [ ] Phase 7: live demo window and teardown, `v1.0.0`
 - [x] Databricks Data Engineer Associate coverage map
 

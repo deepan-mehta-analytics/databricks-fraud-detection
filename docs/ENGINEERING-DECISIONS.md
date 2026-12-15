@@ -342,6 +342,34 @@ email arrived in about a minute with its placeholders filled in.
 
 ---
 
+## Location from the bundle (G-25, `v0.6.1`, no new ADR)
+
+**Earlier rule:** the Gold plan (2026-10-11) typed `workspace.fraud` into every
+Gold SQL file, because passing parameters into a SQL file task was not
+documented at the time; monitoring, the dashboards and the health checks
+copied the pattern. A test only checked that the typed names matched the
+bundle defaults.
+**We found:** a 2026-11-25 review showed that a second bundle target would
+move ingest and Silver but leave Gold, monitoring, the dashboards and the
+alerts on dev's tables (`docs/GAPS.md` G-25).
+**We decided:** every SQL task file starts with
+`USE CATALOG IDENTIFIER(:catalog); USE SCHEMA IDENTIFIER(:schema);`, fed by
+the job parameters, and names its tables without a prefix; the dashboards
+take `dataset_catalog`/`dataset_schema` from the bundle; the alerts use
+`${var.catalog}.${var.schema}`. A CI test fails on any new typed location in a
+deployed file. Scripts run by hand in the SQL editor keep their names and
+say so in a header line. A throwaway `check` target (schema `fraud_check`)
+proves the whole chain without touching dev.
+**Trade-off, stated plainly:** a task file run by hand in the SQL editor now
+needs its two parameter boxes filled, or it stops at the first line.
+**Verified 2026-12-15:** the `check` target, deployed and run from the CLI,
+built every layer in `fraud_check` while dev's seven layers stayed
+identical; its dashboards and alerts read `fraud_check`. Dev, redeployed from
+the workspace UI, rebuilt its views with no typed location
+(`docs/GAPS.md` section 9).
+
+---
+
 ## Reading this alongside the code
 
 Every decision above is `Proposed`, not yet `Accepted` — that flip happens

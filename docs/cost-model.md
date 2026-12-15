@@ -109,3 +109,4 @@ teardown here, with no cluster IDs or account identifiers (this repo is public).
 |---|---|---|---|
 | 2026-10-15 | Probe Databricks App (P2, Streamlit template) and its service principal | Deleted; the service principal disappeared with it, so no app slot stays used | Owner, in the Apps and Service principals screens (GAPS G-21) |
 | 2026-11-02 | Hand-made probe alert (P4) and drill alert (V6) | Deleted after their emails arrived, so no extra alert keeps a schedule | Owner, in the Alerts list |
+| 2026-12-15 | Throwaway `check` target (job, pipeline, 2 dashboards, 2 alerts) and its schema `fraud_check` | `bundle destroy -t check` deleted all 7 resources and the pipeline's tables; `DROP SCHEMA … CASCADE` removed the rest; 2 job runs used that day (the `check` run, 7.5 min, and one dev run, 7m 5s); cost ₹0 | Claude via the Databricks CLI, after the owner's yes; checked by listing the schemas (GAPS §9) |
