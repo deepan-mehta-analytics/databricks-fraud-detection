@@ -28,4 +28,4 @@ targets:                 # deployment targets
     variables:           # overrides for this target
       schema: fraud_check  # every layer must land here, never in fraud
     presets:             # overrides the development-mode defaults
-      name_prefix: "[check] "  # keeps its runs out of dev's job-history views (they strip only "[dev ...] ")
+      name_prefix: "[check ${workspace.current_user.short_name}] "  # dev mode requires the user in the prefix; views strip only "[dev ...] ", so these runs stay out

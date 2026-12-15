@@ -182,4 +182,4 @@ def test_check_target_is_a_throwaway_development_copy():  # G-25 spec §3.3: pro
     check = targets["check"]  # the throwaway target
     assert check["mode"] == "development"  # schedules paused, per-user copy
     assert check["variables"]["schema"] == "fraud_check"  # its own schema, never fraud
-    assert check["presets"]["name_prefix"] == "[check] "  # monitoring views strip only "[dev ...] ", so check runs stay out
+    assert check["presets"]["name_prefix"] == "[check ${workspace.current_user.short_name}] "  # dev mode needs the user in the prefix; views strip only "[dev ...] ", so check runs stay out
