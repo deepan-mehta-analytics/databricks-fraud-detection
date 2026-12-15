@@ -2,7 +2,7 @@
 -- Location: written for workspace.fraud; edit these names to run against another target (e.g. fraud_check).
 -- Run one block at a time: the SQL editor shows only the last result.
 
--- ── D3a: before deploying, after running sql/monitoring/monitoring.sql in the SQL editor (today's data, newest hour 421) ──
+-- ── D3a: before deploying, after running sql/monitoring/monitoring.sql in the SQL editor with catalog = workspace and schema = fraud filled in (today's data, newest hour 421) ──
 WITH hours AS (SELECT DISTINCT step, fraud_in_hour FROM workspace.fraud.model_accuracy_by_hour WHERE verdicts_ready)  -- fraud once per hour
 SELECT SUM(closed_cases) AS closed_cases,                                       -- expect 412 (hours 337-349)
        (SELECT SUM(fraud_in_hour) FROM hours) AS fraud_with_verdicts,           -- expect 120

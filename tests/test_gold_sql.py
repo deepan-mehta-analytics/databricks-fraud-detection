@@ -72,6 +72,16 @@ def test_sql_task_files_start_with_the_use_header():  # G-25: the job parameters
         assert statements(code(path))[:2] == list(USE_HEADER), path.name  # both USE lines come first
 
 
+HAND_RUN_NOTE = "-- Run by hand: set the editor parameters catalog = workspace and schema = fraud first."  # review I1
+
+
+def test_sql_task_files_say_how_to_run_them_by_hand():  # review I1: empty editor boxes fail with PARSE_EMPTY_STATEMENT
+    for path in SQL_TASK_FILES:  # every SQL task file
+        assert HAND_RUN_NOTE in path.read_text(encoding="utf-8").splitlines(), path.name  # its own header line
+    d3a = (ROOT / "sql" / "61_verify_monitoring.sql").read_text(encoding="utf-8").split("-- ── D3a:", 1)[1].split("\n", 1)[0]  # D3a heading
+    assert "catalog = workspace and schema = fraud" in d3a  # the check that runs monitoring.sql by hand says so too
+
+
 def test_sql_task_files_name_no_project_location():  # G-25: a target's schema must never be bypassed
     for path in SQL_TASK_FILES:  # every SQL task file
         sql = code(path)  # code only

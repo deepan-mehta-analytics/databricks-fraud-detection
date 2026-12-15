@@ -1,5 +1,6 @@
 -- ── Monitoring SQL task `monitor` (fraud-ingest, after `gold`, on the SQL warehouse). Phase 6a spec §5.1, ADR 0012. ──
 -- Location: from the job parameters catalog and schema (G-25); never type the names here.
+-- Run by hand: set the editor parameters catalog = workspace and schema = fraud first.
 -- Only plain views: they store nothing, so every run and rerun is safe. Each view is re-granted right after it is recreated.
 -- Job and pipeline history comes from system.lakeflow, picked by name, never by ID. No ID column reaches a view.
 

@@ -1,5 +1,6 @@
 -- ── Gold SQL task `gold` (fraud-ingest, after `score`, on the SQL warehouse). Spec §5-7, ADR 0010. ──
 -- Location: from the job parameters catalog and schema (G-25); never type the names here.
+-- Run by hand: set the editor parameters catalog = workspace and schema = fraud first.
 -- Every write is safe to rerun: alerts are inserted once per payment, cases open once and close once.
 
 USE CATALOG IDENTIFIER(:catalog);                                              -- the catalog the job parameter names (G-25)
