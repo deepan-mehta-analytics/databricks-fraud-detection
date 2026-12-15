@@ -297,21 +297,21 @@ OPEN_CASES = dataset("open_cases", "Open cases", sql(  # flagged payments still 
     "       sender_account AS paying_account,",  # REDACTED for managers (mask)
     "       receiver_account AS receiving_account,",  # REDACTED for managers (mask)
     "       date_format(opened_at, 'yyyy-MM-dd HH:mm') AS case_opened_at",  # when the case opened, as text (R-B4)
-    "FROM workspace.fraud.alert_cases",  # row filter: managers see no open cases
+    "FROM alert_cases",  # row filter: managers see no open cases
     "WHERE status = 'open'",  # still waiting
     "ORDER BY step DESC, risk_score DESC",  # newest hour first, most suspicious first
 ))  # end OPEN_CASES
 OPEN_CASE_COUNT = dataset("open_case_count", "Open case count", sql(  # how many cases wait
     "SELECT COUNT(*) AS open_cases",  # the number
-    "FROM workspace.fraud.alert_cases",  # row filter applies
+    "FROM alert_cases",  # row filter applies
     "WHERE status = 'open'",  # still waiting
 ))  # end OPEN_CASE_COUNT
 REVIEW_OUTCOMES = dataset("review_outcomes", "Review outcomes per hour", sql(  # one row per hour and verdict
     f"SELECT step AS simulated_hour, {_day_and_time('step')} AS day_and_time, 'Confirmed fraud' AS outcome, confirmed_fraud AS cases",  # fraud
-    "FROM workspace.fraud.alert_summary_hourly WHERE closed_cases > 0",  # hours with verdicts
+    "FROM alert_summary_hourly WHERE closed_cases > 0",  # hours with verdicts
     "UNION ALL",  # stacked with
     f"SELECT step, {_day_and_time('step')}, 'False alarm', false_alarms",  # honest payments
-    "FROM workspace.fraud.alert_summary_hourly WHERE closed_cases > 0",  # hours with verdicts
+    "FROM alert_summary_hourly WHERE closed_cases > 0",  # hours with verdicts
 ))  # end REVIEW_OUTCOMES
 PER_HOUR = (  # one row per hour with verdicts, shares made from counts (review I2)
     "WITH per_hour AS (SELECT step,",  # the hour
@@ -319,7 +319,7 @@ PER_HOUR = (  # one row per hour with verdicts, shares made from counts (review 
     "                         SUM(closed_cases) AS flagged_with_verdict,",  # flagged payments with a verdict
     "                         MAX(fraud_in_hour) AS fraud_in_hour,",  # every fraud that hour, counted once
     "                         try_divide(SUM(confirmed_fraud), SUM(closed_cases)) AS share_flagged",  # share 1
-    "                  FROM workspace.fraud.model_accuracy_by_hour",  # the model view
+    "                  FROM model_accuracy_by_hour",  # the model view
     "                  WHERE verdicts_ready",  # waiting hours have no point, never a zero
     "                  GROUP BY step)",  # one row per hour, however many model versions
 )  # end PER_HOUR
@@ -338,7 +338,7 @@ FRAUD_CAUGHT_BY_HOUR = dataset("fraud_caught_by_hour", "Fraud caught and missed,
     f"SELECT step, {_day_and_time('step')}, 'Missed', fraud_in_hour - caught FROM per_hour",  # fraud we did not flag
 ))  # end FRAUD_CAUGHT_BY_HOUR
 MODEL_TOTALS = dataset("model_totals", "Model results so far", sql(  # every hour with verdicts, together (ruling R8)
-    "WITH ready AS (SELECT * FROM workspace.fraud.model_accuracy_by_hour WHERE verdicts_ready),",  # hours with verdicts
+    "WITH ready AS (SELECT * FROM model_accuracy_by_hour WHERE verdicts_ready),",  # hours with verdicts
     "     hours AS (SELECT DISTINCT step, fraud_in_hour FROM ready),",  # fraud once per hour
     "     recent AS (SELECT * FROM ready WHERE step > (SELECT MAX(step) FROM ready) - 24),",  # newest 24 ready hours (Review Focus 3)
     "     recent_hours AS (SELECT DISTINCT step, fraud_in_hour FROM recent),",  # their fraud, once per hour
@@ -348,7 +348,7 @@ MODEL_TOTALS = dataset("model_totals", "Model results so far", sql(  # every hou
     "                       (SELECT SUM(confirmed_fraud) FROM recent) AS recent_fraud,",  # newest 24 hours: fraud flagged
     "                       (SELECT SUM(closed_cases) FROM recent) AS recent_checked,",  # ...flagged with a verdict
     "                       (SELECT SUM(fraud_in_hour) FROM recent_hours) AS recent_all_fraud,",  # ...every fraud
-    "                       (SELECT hours_waiting FROM workspace.fraud.hours_waiting_for_verdicts) AS hours_waiting)",  # review I1
+    "                       (SELECT hours_waiting FROM hours_waiting_for_verdicts) AS hours_waiting)",  # review I1
     "SELECT confirmed_fraud, checked_cases, all_fraud, hours_waiting,",  # the counts
     "       ROUND(try_divide(confirmed_fraud, checked_cases), 3) AS share_flagged_that_were_fraud,",  # 0.139 after run E
     "       ROUND(try_divide(confirmed_fraud, all_fraud), 3) AS share_of_fraud_caught,",  # 0.493 after run E
@@ -446,24 +446,24 @@ JOB_RUNS = dataset("job_runs", "Job runs", sql(  # one row per run, oldest first
     "       job_name,",  # which job
     "       date_format(run_started_at, 'yyyy-MM-dd HH:mm') AS started,",  # as text (ruling R-B4)
     f"       minutes_taken, {_plain_outcome('outcome')} AS outcome",  # how long and how it ended
-    "FROM workspace.fraud.job_run_times",  # the jobs view (one row per task, hence DISTINCT)
+    "FROM job_run_times",  # the jobs view (one row per task, hence DISTINCT)
     "ORDER BY started",  # oldest to newest
 ))  # end JOB_RUNS
 NEWEST_RUN = dataset("newest_run", "Newest fraud-ingest run", sql(  # one row (ruling R-B5)
     f"SELECT DISTINCT date_format(run_started_at, 'yyyy-MM-dd HH:mm') AS started, minutes_taken, {_plain_outcome('outcome')} AS outcome",  # its columns
-    "FROM workspace.fraud.job_run_times",  # the jobs view
+    "FROM job_run_times",  # the jobs view
     "WHERE job_name = 'fraud-ingest'",  # the loading job...
-    "  AND run_started_at = (SELECT MAX(run_started_at) FROM workspace.fraud.job_run_times WHERE job_name = 'fraud-ingest')",  # ...newest run
+    "  AND run_started_at = (SELECT MAX(run_started_at) FROM job_run_times WHERE job_name = 'fraud-ingest')",  # ...newest run
 ))  # end NEWEST_RUN
 TASK_TIMES = dataset("task_times", "Task minutes", sql(  # one row per task of each fraud-ingest run
     f"SELECT {_run_label('run_started_at')} AS run_label, task_name, task_minutes",  # same label as job_runs, for the picker
-    "FROM workspace.fraud.job_run_times",  # the jobs view
+    "FROM job_run_times",  # the jobs view
     "WHERE job_name = 'fraud-ingest' AND task_name IS NOT NULL",  # the loading job's tasks
 ))  # end TASK_TIMES
 NEWEST_RUN_TASKS = dataset("newest_run_tasks", "Tasks of the newest run", sql(  # where the newest run spent its time
-    "WITH tasks AS (SELECT task_name, task_minutes FROM workspace.fraud.job_run_times",  # the jobs view
+    "WITH tasks AS (SELECT task_name, task_minutes FROM job_run_times",  # the jobs view
     "               WHERE job_name = 'fraud-ingest' AND task_name IS NOT NULL",  # the loading job's tasks...
-    "                 AND run_started_at = (SELECT MAX(run_started_at) FROM workspace.fraud.job_run_times WHERE job_name = 'fraud-ingest'))",  # ...newest run
+    "                 AND run_started_at = (SELECT MAX(run_started_at) FROM job_run_times WHERE job_name = 'fraud-ingest'))",  # ...newest run
     "SELECT task_name, task_minutes,",  # each task
     "       CASE WHEN task_minutes = MAX(task_minutes) OVER () THEN 'Slowest task' ELSE 'Other tasks' END AS task_kind",  # highlight one
     "FROM tasks",  # the newest run's tasks
@@ -472,15 +472,15 @@ PIPELINE_UPDATES = dataset("pipeline_updates", "Pipeline updates", sql(  # one r
     "SELECT date_format(update_started_at, 'MM-dd HH:mm') AS update_label,",  # one bar per update
     f"       minutes_taken, {_plain_outcome('outcome')} AS outcome,",  # how long and how it ended
     "       CASE WHEN full_rebuild THEN 'Full rebuild' ELSE 'New rows only' END AS update_kind",  # plain kind
-    "FROM workspace.fraud.pipeline_update_times",  # the pipeline view
+    "FROM pipeline_update_times",  # the pipeline view
     "ORDER BY update_started_at",  # oldest to newest
 ))  # end PIPELINE_UPDATES
 FRESHNESS = dataset("freshness", "Newest hour at each stage", sql(  # one row per stage
     "WITH stages AS (",  # each stage beside the landing folder's hour
-    "  SELECT '1. Copied to the landing folder' AS stage, newest_hour_released AS hour, newest_hour_released AS released FROM workspace.fraud.data_freshness",  # release
-    "  UNION ALL SELECT '2. Loaded', newest_hour_ingested, newest_hour_released FROM workspace.fraud.data_freshness",  # Bronze
-    "  UNION ALL SELECT '3. Scored by the model', newest_hour_scored, newest_hour_released FROM workspace.fraud.data_freshness",  # scoring
-    "  UNION ALL SELECT '4. Flagged for review', newest_hour_flagged, newest_hour_released FROM workspace.fraud.data_freshness)",  # Gold
+    "  SELECT '1. Copied to the landing folder' AS stage, newest_hour_released AS hour, newest_hour_released AS released FROM data_freshness",  # release
+    "  UNION ALL SELECT '2. Loaded', newest_hour_ingested, newest_hour_released FROM data_freshness",  # Bronze
+    "  UNION ALL SELECT '3. Scored by the model', newest_hour_scored, newest_hour_released FROM data_freshness",  # scoring
+    "  UNION ALL SELECT '4. Flagged for review', newest_hour_flagged, newest_hour_released FROM data_freshness)",  # Gold
     "SELECT stage, hour AS newest_simulated_hour, released - hour AS hours_behind,",  # how far each stage lags
     f"       {_day_and_time('hour')} AS newest_day_and_time,",  # the newest hour, readable
     "       CASE WHEN released - hour = 0 THEN 'Up to date' ELSE 'Behind' END AS stage_status",  # Review Focus 2
@@ -490,14 +490,14 @@ FRESHNESS = dataset("freshness", "Newest hour at each stage", sql(  # one row pe
 WAIT = dataset("wait", "Wait from landing to scored", sql(  # the latest run's waits
     "SELECT median_minutes_landing_to_scored AS typical_minutes,",  # half waited less
     "       slowest_minutes_landing_to_scored AS longest_minutes",  # the slowest payment
-    "FROM workspace.fraud.data_freshness",  # one row
+    "FROM data_freshness",  # one row
 ))  # end WAIT
 REJECTIONS = dataset("rejections", "Rows set aside", sql(  # one row per reason, in plain words
     "SELECT CASE reason " + " ".join(f"WHEN '{code}' THEN '{words}'" for code, words in REASON_WORDS.items()),  # plain reason
     "            ELSE reason END AS reason,",  # an unknown code shows as is
     f"       rows_rejected, {_day_and_time('first_hour')} AS first_day_and_time,",  # count and first hour, readable
     f"       {_day_and_time('last_hour')} AS last_day_and_time",  # last hour, readable
-    "FROM workspace.fraud.rejected_rows_by_reason",  # the shelf summary
+    "FROM rejected_rows_by_reason",  # the shelf summary
     "ORDER BY rows_rejected DESC",  # biggest first
 ))  # end REJECTIONS
 OUTCOMES = ("✓ Succeeded", "↻ Still running", *(f"✕ {o}" for o in FAILED_OUTCOMES))  # every outcome pin

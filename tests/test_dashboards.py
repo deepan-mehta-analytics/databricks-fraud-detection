@@ -50,10 +50,12 @@ def test_committed_files_match_the_builder(key):  # ruling R7: the JSON never dr
 def test_each_dashboard_reads_only_its_allowed_views(key):  # Review Focus 1: governed sources only
     for dataset in BUILT[key]["datasets"]:  # every dataset
         sql = query_text(dataset)  # its SQL
-        tables = re.findall(r"\b(\w+)\.(\w+)\.(\w+)\b", sql)  # catalog.schema.table references
+        named = set(re.findall(r"\b(?:FROM|JOIN)\s+(\w+)", sql, re.I))  # everything read by name
+        ctes = set(re.findall(r"\b(\w+)\s+AS\s*\(", sql, re.I))  # names the query defines itself
+        tables = named - ctes  # real views
         assert tables, dataset["name"]  # reads something
-        assert {(a, b) for a, b, _ in tables} == {("workspace", "fraud")}, dataset["name"]  # project schema only
-        assert {t for _, _, t in tables} <= SOURCES[key], dataset["name"]  # only this audience's views
+        assert not re.search(r"\b\w+\.\w+\.\w+\b", sql), dataset["name"]  # unqualified: the bundle sets catalog and schema (G-25)
+        assert tables <= SOURCES[key], dataset["name"]  # only this audience's views
         assert "fraud_label" not in sql and "system." not in sql, dataset["name"]  # label and system tables stay in the views
 
 
@@ -234,7 +236,7 @@ def test_every_time_axis_says_utc():  # D3: the system tables and Delta store UT
 
 def test_model_page_counts_waiting_hours_from_the_waiting_view():  # review I1: managers' rows hide waiting hours
     totals = next(ds for ds in BUILT["fraud_operations"]["datasets"] if ds["name"] == "model_totals")  # the counters
-    assert "FROM workspace.fraud.hours_waiting_for_verdicts" in query_text(totals)  # counted from scored hours
+    assert "FROM hours_waiting_for_verdicts" in query_text(totals)  # counted from scored hours
     assert "NOT verdicts_ready" not in query_text(totals)  # never from the reader's case rows
 
 
@@ -519,3 +521,19 @@ def test_readme_word_list_matches_the_dashboards():  # owner plain-language rule
     readme = (ROOT / "README.md").read_text(encoding="utf-8")  # the portfolio page
     for term, meaning in {**d.WORD_LIST, **d.PLATFORM_WORDS}.items():  # every term on either dashboard
         assert f"- **{term}** — {meaning}" in readme, term  # same term, same sentence
+
+
+# ── G-25: location from the bundle ───────────────────────────
+def test_dashboard_queries_name_no_project_location():  # a target's schema must never be bypassed
+    for key in d.DASHBOARDS:  # both dashboards
+        text = (ROOT / "dashboards" / f"{key}.lvdash.json").read_text(encoding="utf-8")  # committed JSON
+        assert "workspace.fraud" not in text, key  # no typed location anywhere in the file
+
+
+def test_dashboard_resources_take_the_location_from_the_bundle():  # dataset_catalog / dataset_schema per target
+    import yaml  # bundle YAML
+    resources = yaml.safe_load((ROOT / "resources" / "fraud_dashboards.yml").read_text(encoding="utf-8"))["resources"]["dashboards"]  # both
+    assert set(resources) == set(d.DASHBOARDS)  # every built dashboard is deployed
+    for key, resource in resources.items():  # each dashboard resource
+        assert resource["dataset_catalog"] == "${var.catalog}", key  # catalog from the target
+        assert resource["dataset_schema"] == "${var.schema}", key  # schema from the target

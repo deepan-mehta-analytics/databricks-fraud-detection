@@ -7,6 +7,8 @@ resources:                                        # bundle resources
       display_name: Fraud operations              # name shown in the workspace
       file_path: ../dashboards/fraud_operations.lvdash.json  # path relative to this file
       warehouse_id: ${var.warehouse_id}           # looked up by name at deploy time
+      dataset_catalog: ${var.catalog}             # every dataset reads this target's catalog (G-25)
+      dataset_schema: ${var.schema}               # ...and this target's schema (G-25)
       embed_credentials: false                    # viewer credentials: never the publisher's rights
       permissions:                                # who may open it (CAN_READ is "Can view" in the UI)
         - group_name: fraud_engineers             # engineers
@@ -19,6 +21,8 @@ resources:                                        # bundle resources
       display_name: Platform health               # name shown in the workspace
       file_path: ../dashboards/platform_health.lvdash.json  # path relative to this file
       warehouse_id: ${var.warehouse_id}           # looked up by name at deploy time
+      dataset_catalog: ${var.catalog}             # every dataset reads this target's catalog (G-25)
+      dataset_schema: ${var.schema}               # ...and this target's schema (G-25)
       embed_credentials: false                    # viewer credentials: the views are granted to engineers only
       permissions:                                # who may open it
         - group_name: fraud_engineers             # engineers only

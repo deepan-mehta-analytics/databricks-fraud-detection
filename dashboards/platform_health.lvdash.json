@@ -3,42 +3,42 @@
     {
       "name": "job_runs",
       "displayName": "Job runs",
-      "query": "SELECT DISTINCT concat(date_format(run_started_at, 'MM-dd HH:mm'), ' ', replace(job_name, 'fraud-', '')) AS run_label,\n       job_name,\n       date_format(run_started_at, 'yyyy-MM-dd HH:mm') AS started,\n       minutes_taken, CASE WHEN outcome IN ('SUCCEEDED', 'COMPLETED') THEN '✓ Succeeded' WHEN outcome IS NULL THEN '↻ Still running' ELSE concat('✕ ', initcap(replace(outcome, '_', ' '))) END AS outcome\nFROM workspace.fraud.job_run_times\nORDER BY started"
+      "query": "SELECT DISTINCT concat(date_format(run_started_at, 'MM-dd HH:mm'), ' ', replace(job_name, 'fraud-', '')) AS run_label,\n       job_name,\n       date_format(run_started_at, 'yyyy-MM-dd HH:mm') AS started,\n       minutes_taken, CASE WHEN outcome IN ('SUCCEEDED', 'COMPLETED') THEN '✓ Succeeded' WHEN outcome IS NULL THEN '↻ Still running' ELSE concat('✕ ', initcap(replace(outcome, '_', ' '))) END AS outcome\nFROM job_run_times\nORDER BY started"
     },
     {
       "name": "newest_run",
       "displayName": "Newest fraud-ingest run",
-      "query": "SELECT DISTINCT date_format(run_started_at, 'yyyy-MM-dd HH:mm') AS started, minutes_taken, CASE WHEN outcome IN ('SUCCEEDED', 'COMPLETED') THEN '✓ Succeeded' WHEN outcome IS NULL THEN '↻ Still running' ELSE concat('✕ ', initcap(replace(outcome, '_', ' '))) END AS outcome\nFROM workspace.fraud.job_run_times\nWHERE job_name = 'fraud-ingest'\n  AND run_started_at = (SELECT MAX(run_started_at) FROM workspace.fraud.job_run_times WHERE job_name = 'fraud-ingest')"
+      "query": "SELECT DISTINCT date_format(run_started_at, 'yyyy-MM-dd HH:mm') AS started, minutes_taken, CASE WHEN outcome IN ('SUCCEEDED', 'COMPLETED') THEN '✓ Succeeded' WHEN outcome IS NULL THEN '↻ Still running' ELSE concat('✕ ', initcap(replace(outcome, '_', ' '))) END AS outcome\nFROM job_run_times\nWHERE job_name = 'fraud-ingest'\n  AND run_started_at = (SELECT MAX(run_started_at) FROM job_run_times WHERE job_name = 'fraud-ingest')"
     },
     {
       "name": "task_times",
       "displayName": "Task minutes",
-      "query": "SELECT concat(date_format(run_started_at, 'MM-dd HH:mm'), ' ', replace(job_name, 'fraud-', '')) AS run_label, task_name, task_minutes\nFROM workspace.fraud.job_run_times\nWHERE job_name = 'fraud-ingest' AND task_name IS NOT NULL"
+      "query": "SELECT concat(date_format(run_started_at, 'MM-dd HH:mm'), ' ', replace(job_name, 'fraud-', '')) AS run_label, task_name, task_minutes\nFROM job_run_times\nWHERE job_name = 'fraud-ingest' AND task_name IS NOT NULL"
     },
     {
       "name": "newest_run_tasks",
       "displayName": "Tasks of the newest run",
-      "query": "WITH tasks AS (SELECT task_name, task_minutes FROM workspace.fraud.job_run_times\n               WHERE job_name = 'fraud-ingest' AND task_name IS NOT NULL\n                 AND run_started_at = (SELECT MAX(run_started_at) FROM workspace.fraud.job_run_times WHERE job_name = 'fraud-ingest'))\nSELECT task_name, task_minutes,\n       CASE WHEN task_minutes = MAX(task_minutes) OVER () THEN 'Slowest task' ELSE 'Other tasks' END AS task_kind\nFROM tasks"
+      "query": "WITH tasks AS (SELECT task_name, task_minutes FROM job_run_times\n               WHERE job_name = 'fraud-ingest' AND task_name IS NOT NULL\n                 AND run_started_at = (SELECT MAX(run_started_at) FROM job_run_times WHERE job_name = 'fraud-ingest'))\nSELECT task_name, task_minutes,\n       CASE WHEN task_minutes = MAX(task_minutes) OVER () THEN 'Slowest task' ELSE 'Other tasks' END AS task_kind\nFROM tasks"
     },
     {
       "name": "pipeline_updates",
       "displayName": "Pipeline updates",
-      "query": "SELECT date_format(update_started_at, 'MM-dd HH:mm') AS update_label,\n       minutes_taken, CASE WHEN outcome IN ('SUCCEEDED', 'COMPLETED') THEN '✓ Succeeded' WHEN outcome IS NULL THEN '↻ Still running' ELSE concat('✕ ', initcap(replace(outcome, '_', ' '))) END AS outcome,\n       CASE WHEN full_rebuild THEN 'Full rebuild' ELSE 'New rows only' END AS update_kind\nFROM workspace.fraud.pipeline_update_times\nORDER BY update_started_at"
+      "query": "SELECT date_format(update_started_at, 'MM-dd HH:mm') AS update_label,\n       minutes_taken, CASE WHEN outcome IN ('SUCCEEDED', 'COMPLETED') THEN '✓ Succeeded' WHEN outcome IS NULL THEN '↻ Still running' ELSE concat('✕ ', initcap(replace(outcome, '_', ' '))) END AS outcome,\n       CASE WHEN full_rebuild THEN 'Full rebuild' ELSE 'New rows only' END AS update_kind\nFROM pipeline_update_times\nORDER BY update_started_at"
     },
     {
       "name": "freshness",
       "displayName": "Newest hour at each stage",
-      "query": "WITH stages AS (\n  SELECT '1. Copied to the landing folder' AS stage, newest_hour_released AS hour, newest_hour_released AS released FROM workspace.fraud.data_freshness\n  UNION ALL SELECT '2. Loaded', newest_hour_ingested, newest_hour_released FROM workspace.fraud.data_freshness\n  UNION ALL SELECT '3. Scored by the model', newest_hour_scored, newest_hour_released FROM workspace.fraud.data_freshness\n  UNION ALL SELECT '4. Flagged for review', newest_hour_flagged, newest_hour_released FROM workspace.fraud.data_freshness)\nSELECT stage, hour AS newest_simulated_hour, released - hour AS hours_behind,\n       concat('Day ', CAST(floor((hour - 1) / 24) + 1 AS STRING), ', ', lpad(CAST((hour - 1) % 24 AS STRING), 2, '0'), ':00 (hour ', CAST(hour AS STRING), ')') AS newest_day_and_time,\n       CASE WHEN released - hour = 0 THEN 'Up to date' ELSE 'Behind' END AS stage_status\nFROM stages\nORDER BY stage"
+      "query": "WITH stages AS (\n  SELECT '1. Copied to the landing folder' AS stage, newest_hour_released AS hour, newest_hour_released AS released FROM data_freshness\n  UNION ALL SELECT '2. Loaded', newest_hour_ingested, newest_hour_released FROM data_freshness\n  UNION ALL SELECT '3. Scored by the model', newest_hour_scored, newest_hour_released FROM data_freshness\n  UNION ALL SELECT '4. Flagged for review', newest_hour_flagged, newest_hour_released FROM data_freshness)\nSELECT stage, hour AS newest_simulated_hour, released - hour AS hours_behind,\n       concat('Day ', CAST(floor((hour - 1) / 24) + 1 AS STRING), ', ', lpad(CAST((hour - 1) % 24 AS STRING), 2, '0'), ':00 (hour ', CAST(hour AS STRING), ')') AS newest_day_and_time,\n       CASE WHEN released - hour = 0 THEN 'Up to date' ELSE 'Behind' END AS stage_status\nFROM stages\nORDER BY stage"
     },
     {
       "name": "wait",
       "displayName": "Wait from landing to scored",
-      "query": "SELECT median_minutes_landing_to_scored AS typical_minutes,\n       slowest_minutes_landing_to_scored AS longest_minutes\nFROM workspace.fraud.data_freshness"
+      "query": "SELECT median_minutes_landing_to_scored AS typical_minutes,\n       slowest_minutes_landing_to_scored AS longest_minutes\nFROM data_freshness"
     },
     {
       "name": "rejections",
       "displayName": "Rows set aside",
-      "query": "SELECT CASE reason WHEN 'missing_id' THEN 'Payment ID missing' WHEN 'missing_time' THEN 'Payment time missing' WHEN 'time_step_mismatch' THEN 'Payment time does not match its simulated hour' WHEN 'bad_amount' THEN 'Amount missing or below zero' WHEN 'unknown_type' THEN 'Unknown payment type' WHEN 'missing_account' THEN 'Account name missing' WHEN 'bad_label' THEN 'Fraud answer is not 0 or 1' WHEN 'unparsed_value' THEN 'A value could not be read' WHEN 'conflicting_duplicate' THEN 'Two different records with the same payment ID'\n            ELSE reason END AS reason,\n       rows_rejected, concat('Day ', CAST(floor((first_hour - 1) / 24) + 1 AS STRING), ', ', lpad(CAST((first_hour - 1) % 24 AS STRING), 2, '0'), ':00 (hour ', CAST(first_hour AS STRING), ')') AS first_day_and_time,\n       concat('Day ', CAST(floor((last_hour - 1) / 24) + 1 AS STRING), ', ', lpad(CAST((last_hour - 1) % 24 AS STRING), 2, '0'), ':00 (hour ', CAST(last_hour AS STRING), ')') AS last_day_and_time\nFROM workspace.fraud.rejected_rows_by_reason\nORDER BY rows_rejected DESC"
+      "query": "SELECT CASE reason WHEN 'missing_id' THEN 'Payment ID missing' WHEN 'missing_time' THEN 'Payment time missing' WHEN 'time_step_mismatch' THEN 'Payment time does not match its simulated hour' WHEN 'bad_amount' THEN 'Amount missing or below zero' WHEN 'unknown_type' THEN 'Unknown payment type' WHEN 'missing_account' THEN 'Account name missing' WHEN 'bad_label' THEN 'Fraud answer is not 0 or 1' WHEN 'unparsed_value' THEN 'A value could not be read' WHEN 'conflicting_duplicate' THEN 'Two different records with the same payment ID'\n            ELSE reason END AS reason,\n       rows_rejected, concat('Day ', CAST(floor((first_hour - 1) / 24) + 1 AS STRING), ', ', lpad(CAST((first_hour - 1) % 24 AS STRING), 2, '0'), ':00 (hour ', CAST(first_hour AS STRING), ')') AS first_day_and_time,\n       concat('Day ', CAST(floor((last_hour - 1) / 24) + 1 AS STRING), ', ', lpad(CAST((last_hour - 1) % 24 AS STRING), 2, '0'), ':00 (hour ', CAST(last_hour AS STRING), ')') AS last_day_and_time\nFROM rejected_rows_by_reason\nORDER BY rows_rejected DESC"
     }
   ],
   "pages": [
