@@ -72,7 +72,7 @@ A fraud verdict arrives **3 simulated days (72 hours) after** the payment, just 
 [![pytest](https://img.shields.io/badge/pytest-260_passing-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](tests/README.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/deepan-mehta-analytics/databricks-fraud-detection/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/deepan-mehta-analytics/databricks-fraud-detection/actions)
 [![Release](https://img.shields.io/github/v/release/deepan-mehta-analytics/databricks-fraud-detection?style=for-the-badge&logo=github)](https://github.com/deepan-mehta-analytics/databricks-fraud-detection/releases)
-[![Status](https://img.shields.io/badge/Status-v0.6.1_Released-brightgreen?style=for-the-badge)](PROJECT-STATUS.md)
+[![Status](https://img.shields.io/badge/Status-v0.6.1_Released-brightgreen?style=for-the-badge)](#-roadmap)
 [![Exam coverage](https://img.shields.io/badge/DE_Associate-19%2F33_shown-blue?style=for-the-badge)](docs/exam-guide-map.md)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
@@ -439,8 +439,7 @@ databricks-fraud-detection/
 ├── pyproject.toml                 ← pytest config
 ├── requirements-dev.txt           ← pytest, PyYAML, scikit-learn, pandas
 ├── .env.example                   ← placeholder configuration
-├── LICENSE                        ← MIT
-└── PROJECT-STATUS.md              ← phase tracker
+└── LICENSE                        ← MIT
 ```
 
 ---
