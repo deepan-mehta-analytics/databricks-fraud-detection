@@ -7,6 +7,12 @@ are fraud. This project builds the system a bank's data team would use to
 catch it, on **Databricks** (the data platform many large companies use for
 this work). It demonstrates this using only the Databricks free tier.
 
+> **🧪 Proof of concept.** Everything here runs on Databricks Free Edition with simulated payments.
+> Databricks allows Free Edition for [non-commercial use only](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations),
+> so **any commercial use requires a paid Databricks workspace**, as well as the author's
+> written permission ([License](#-license)). The [Roadmap](#-roadmap) shows the planned steps
+> from this working model to a pilot in a bank.
+
 ### Streaming-ingest fraud detection on a Databricks lakehouse (hourly replay, batch scoring), built in verified steps, measured rather than claimed
 
 #### 🔁 How it works
@@ -146,7 +152,9 @@ stream through **Auto Loader into a Unity Catalog medallion layout**.
 **🔜 Planned**
 
 - **Fraud investigation desk**: an AI agent built with LangGraph collects the evidence on one alert, drafts a case note and waits for a reviewer's decision
+- **Payment format for live payments**: exact times, currency and no fraud answer needed in advance
 - **Phase 6c**: model monitoring
+- **Adoption kit, pilot plan and go-live checklist**: the steps from this proof of concept to a pilot in a bank
 - **Where the new code lives**: from `v0.6.2` on, new code is kept in a private repository, because the project is moving towards production use. This page will show the measured results and a few selected pictures; the full application is shown in a live demonstration, on request
 
 **🧭 Engineering principles**
@@ -448,7 +456,7 @@ databricks-fraud-detection/
 
 ## ▶️ How to Run
 
-> You may run an unmodified copy to evaluate this work. Any other use needs written permission: see [License](#-license).
+> You may run an unmodified copy to evaluate this work. Any other use needs written permission: see [License](#-license). Commercial use also requires a paid Databricks workspace.
 
 ### 💻 Option 1: Local unit tests (no Databricks needed)
 
@@ -941,7 +949,7 @@ only, one active pipeline, an unpublished daily quota). Each choice above is
 the right size for that. The table names the heavier pattern a team would
 reach for as volume or latency needs grow. Free Edition is a budget choice
 for this demo, not a design limit: rows marked 💼 are **production options**,
-designed for and ready to adopt on a paid workspace.
+designed for a paid workspace, which any commercial use requires.
 
 | Concern | Pattern | When to adopt | In this repo now |
 |---|---|---|---|
@@ -1016,6 +1024,7 @@ shown.
 - **Synthetic, uneven data**: PaySim is a simulation. Legitimate volume collapses after simulated day 17 while fraud stays constant, so days 1–17 are used for training and scoring, and days 18–31 are held back as a drift scenario (G-10)
 - **Storage duplication**: landing files are kept after ingest, so the data sits in the workspace about three times (CSV, outbox, landing) plus Bronze. There is no stated storage quota; `cleanSource` archiving is not yet implemented
 - **Retry with changed flags**: if a failed release is retried with different scenario flags, a step can land twice; recovery is `99_reset`
+- **Data checks fit the practice data**: Silver accepts payments timed on the full hour within the simulated month, and expects the fraud label that PaySim supplies. They were written that way so every count could be proven. Live payments have exact times and no label yet, so `v0.8.0` brings a payment format for them
 - **Simulated verdicts**: cases close with the dataset's label as the verdict, 72 simulated hours later; no person reviews anything (GAPS §3, G-SIM)
 - **One person plays every role**: the owner is an engineer and a reviewer, and one test user stands in for a manager and an outsider (GAPS §3, G-ROLES)
 - **The job runs as the owner**, not a service principal; the Gold SQL refuses to run if that identity isn't an engineer (GAPS §3, G-RUNAS)
@@ -1035,7 +1044,7 @@ shown.
 - [x] Review follow-up: catalog and schema from the bundle everywhere, proven on a throwaway `check` target, `v0.6.1` (G-25)
 - [x] Licence changed to all rights reserved, `v0.6.2`; new code continues in a private repository, with results and selected pictures shown here
 - [ ] Fraud investigation desk: a LangGraph agent that prepares a case for a reviewer, `v0.7.0`
-- [ ] Review follow-up: Bronze moves into the Silver pipeline, `v0.8.0` (G-26)
+- [ ] Ready for live payments, `v0.8.0`: a payment format with exact times, currency and no fraud answer needed in advance; Bronze moves into the Silver pipeline (G-26)
 - [x] Phase 1: scaffolding and CI
 - [x] Phase 2: ingest to Bronze (44 unit tests at ship; workspace V1–V6 verified 2026-09-24)
 - [x] Phase 3: Silver (quality rules with quarantine, dedup on `transaction_id`, strict-past velocity features; workspace S1–S6 verified 2026-10-06/07)
@@ -1046,7 +1055,14 @@ shown.
 - [x] Phase 6b: alerting emails, `v0.6.0` (failure and 30-minute emails, two health checks run by the job; workspace P4 and V1–V7 verified 2026-11-02)
 - [ ] Phase 6c: model monitoring, `v0.9.0`
 - [ ] Phase 7: live demo window and teardown, `v1.0.0`
+- [ ] Adoption kit, `v1.1.0`: a bank's own cloud set up from Terraform files, a start from its existing Airflow, a managed database, and its own sign-in and roles
+- [ ] Pilot plan and go-live checklist, `v1.2.0`: who decides, what success means, when a pilot stops, privacy, and a first run beside the bank's present process without touching a payment
 - [x] Databricks Data Engineer Associate coverage map
+
+**With the bank:** a legal and security review, real payment data, scoring at payment
+time, and connections to its case and payment systems need the bank's own data, staff
+and approval, on a paid Databricks workspace. The bank also decides the real roles
+before any pilot.
 
 ---
 
