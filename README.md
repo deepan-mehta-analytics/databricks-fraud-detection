@@ -147,7 +147,7 @@ stream through **Auto Loader into a Unity Catalog medallion layout**.
 
 - **Fraud investigation desk**: an AI agent built with LangGraph collects the evidence on one alert, drafts a case note and waits for a reviewer's decision
 - **Phase 6c**: model monitoring
-- **Where the new code lives**: from `v0.6.2` on, new code is kept in a private repository, because the project is moving towards production use. This page will show the results, screens and design of each new part
+- **Where the new code lives**: from `v0.6.2` on, new code is kept in a private repository, because the project is moving towards production use. This page will show the measured results and a few selected pictures; the full application is shown in a live demonstration, on request
 
 **🧭 Engineering principles**
 
@@ -1033,7 +1033,7 @@ shown.
 
 - [x] Phase 0: research and ADRs (24 of 26 gaps resolved, G-24 partly, G-26 open from the 2026-11-25 review; ADRs 0001–0013 recorded, 0004 and 0005 superseded)
 - [x] Review follow-up: catalog and schema from the bundle everywhere, proven on a throwaway `check` target, `v0.6.1` (G-25)
-- [x] Licence changed to all rights reserved, `v0.6.2`; new code continues in a private repository, results and screens are shown here
+- [x] Licence changed to all rights reserved, `v0.6.2`; new code continues in a private repository, with results and selected pictures shown here
 - [ ] Fraud investigation desk: a LangGraph agent that prepares a case for a reviewer, `v0.7.0`
 - [ ] Review follow-up: Bronze moves into the Silver pipeline, `v0.8.0` (G-26)
 - [x] Phase 1: scaffolding and CI
