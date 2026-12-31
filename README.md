@@ -72,9 +72,9 @@ A fraud verdict arrives **3 simulated days (72 hours) after** the payment, just 
 [![pytest](https://img.shields.io/badge/pytest-260_passing-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](tests/README.md)
 [![CI](https://img.shields.io/github/actions/workflow/status/deepan-mehta-analytics/databricks-fraud-detection/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/deepan-mehta-analytics/databricks-fraud-detection/actions)
 [![Release](https://img.shields.io/github/v/release/deepan-mehta-analytics/databricks-fraud-detection?style=for-the-badge&logo=github)](https://github.com/deepan-mehta-analytics/databricks-fraud-detection/releases)
-[![Status](https://img.shields.io/badge/Status-v0.6.1_Released-brightgreen?style=for-the-badge)](#-roadmap)
+[![Status](https://img.shields.io/badge/Status-v0.6.2_Released-brightgreen?style=for-the-badge)](#-roadmap)
 [![Exam coverage](https://img.shields.io/badge/DE_Associate-19%2F33_shown-blue?style=for-the-badge)](docs/exam-guide-map.md)
-[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/License-All_rights_reserved-555555?style=for-the-badge)](LICENSE)
 
 ---
 
@@ -145,7 +145,9 @@ stream through **Auto Loader into a Unity Catalog medallion layout**.
 
 **🔜 Planned**
 
+- **Fraud investigation desk**: an AI agent built with LangGraph collects the evidence on one alert, drafts a case note and waits for a reviewer's decision
 - **Phase 6c**: model monitoring
+- **Where the new code lives**: from `v0.6.2` on, new code is kept in a private repository, because the project is moving towards production use. This page will show the results, screens and design of each new part
 
 **🧭 Engineering principles**
 
@@ -439,12 +441,14 @@ databricks-fraud-detection/
 ├── pyproject.toml                 ← pytest config
 ├── requirements-dev.txt           ← pytest, PyYAML, scikit-learn, pandas
 ├── .env.example                   ← placeholder configuration
-└── LICENSE                        ← MIT
+└── LICENSE                        ← all rights reserved (MIT before v0.6.2)
 ```
 
 ---
 
 ## ▶️ How to Run
+
+> You may run an unmodified copy to evaluate this work. Any other use needs written permission: see [License](#-license).
 
 ### 💻 Option 1: Local unit tests (no Databricks needed)
 
@@ -1029,7 +1033,9 @@ shown.
 
 - [x] Phase 0: research and ADRs (24 of 26 gaps resolved, G-24 partly, G-26 open from the 2026-11-25 review; ADRs 0001–0013 recorded, 0004 and 0005 superseded)
 - [x] Review follow-up: catalog and schema from the bundle everywhere, proven on a throwaway `check` target, `v0.6.1` (G-25)
-- [ ] Review follow-up: Bronze moves into the Silver pipeline, `v0.7.0` (G-26)
+- [x] Licence changed to all rights reserved, `v0.6.2`; new code continues in a private repository, results and screens are shown here
+- [ ] Fraud investigation desk: a LangGraph agent that prepares a case for a reviewer, `v0.7.0`
+- [ ] Review follow-up: Bronze moves into the Silver pipeline, `v0.8.0` (G-26)
 - [x] Phase 1: scaffolding and CI
 - [x] Phase 2: ingest to Bronze (44 unit tests at ship; workspace V1–V6 verified 2026-09-24)
 - [x] Phase 3: Silver (quality rules with quarantine, dedup on `transaction_id`, strict-past velocity features; workspace S1–S6 verified 2026-10-06/07)
@@ -1038,7 +1044,7 @@ shown.
 - [x] Phase 5: Gold alerts and Unity Catalog governance (3,154 then 3,268 alerts, every count matching the calculator; manager access proven with a second user; workspace G1–G11 verified 2026-10-11 to 2026-10-13)
 - [x] Phase 6a: monitoring view, `v0.5.0` (two AI/BI dashboards, restyled with sliders, click-to-filter and drill-through; workspace D1–D17 verified 2026-10-15 to 2026-10-28)
 - [x] Phase 6b: alerting emails, `v0.6.0` (failure and 30-minute emails, two health checks run by the job; workspace P4 and V1–V7 verified 2026-11-02)
-- [ ] Phase 6c: model monitoring, `v0.8.0`
+- [ ] Phase 6c: model monitoring, `v0.9.0`
 - [ ] Phase 7: live demo window and teardown, `v1.0.0`
 - [x] Databricks Data Engineer Associate coverage map
 
@@ -1065,7 +1071,12 @@ are excluded from features (ADR 0006). Volume is not uniform over time (G-10).
 
 ## 📜 License
 
-Released under the MIT License. See [`LICENSE`](LICENSE).
+**© 2026 Deepan Mehta. All rights reserved.** See [`LICENSE`](LICENSE).
+
+- **Welcome**: reading this repository, and running an unmodified copy to evaluate the work
+- **Needs written permission**: any other use, such as in a product, a service or paid work
+- **Earlier versions**: everything published before `v0.6.2` was released under the MIT License and stays available under it
+- **Dataset**: PaySim keeps its own licence, CC BY-SA 4.0
 
 ---
 
