@@ -36,7 +36,8 @@ tables, reserve dynamic views for genuinely curated views.
 **Verified 2026-09-22:** a grant to the built-in `account users` group, a
 row filter and a column mask all ran on Free Edition and were enforced (a
 filtered-out row disappeared; the masked column showed `REDACTED`).
-**Still open:** whether a *new* custom group can be created on Free Edition.
+**Settled 2026-10-11:** new custom groups can be created on Free Edition, and
+a second user can be invited (`docs/GAPS.md` G-06, ADR 0011).
 → [ADR 0002](adr/0002-group-grants-and-native-row-security.md)
 
 ---
@@ -154,8 +155,9 @@ file, a new field mid-stream, and malformed values.
 **Trade-off, stated plainly:** this isn't a real message bus. Latency is
 bounded by the job schedule, and event timestamps are synthetic, so only
 pipeline lag is reported as a time measurement.
-**Still open:** Asset Bundle deploy on Free Edition (G-11), invalid-JSON-line
-behaviour, and whether the backfill run fits the daily quota (G-08).
+**Settled 2026-09-24:** Asset Bundles deploy on Free Edition (G-11), an invalid
+JSON line lands as one all-null row (GAPS §3, V5), and the backfill fits within
+one day's quota (G-08).
 **Reviewed 2026-11-25:** the Lakeflow docs and Academy course 3 build Bronze
 as a streaming table inside the pipeline. Of the three reasons for keeping it
 outside, "the one active pipeline slot is reserved for Silver" doesn't hold,

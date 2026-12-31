@@ -134,4 +134,6 @@ labelled drift scenario, never as scoring data for reported metrics.
   approximate it would be circular and less honest.
 - **Full ~6.3M-row PaySim file for every phase** — not yet decided; flagged
   as a Free Edition quota risk (G-08) to revisit once real Phase 2 quota
-  usage is observed, not decided speculatively here.
+  usage is observed, not decided speculatively here. **Update 2026-09-24:**
+  settled. The full file is split into hourly files, and hours 1-336 (4,784,775
+  rows) loaded in one run within a day's quota (ADR 0007).

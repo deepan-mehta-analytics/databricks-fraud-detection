@@ -24,7 +24,7 @@ checkpoints follows the same Unity Catalog permissions as the tables.
 Volume, run on serverless in a Databricks Free Edition workspace) produced a
 normal checkpoint directory (`commits/`, `metadata`, `offsets/`, `sources/`).
 Free Edition serverless can write streaming checkpoints to a Volume path.
-See `docs/GAPS.md` G-03 and `docs/superpowers/postmortems/2026-09-22-adr-chessboard-premortem.md`.
+See `docs/GAPS.md` G-03.
 **Negative:** deleting the Volume deletes the checkpoints, so a stream
 restarted afterwards reprocesses from scratch.
 

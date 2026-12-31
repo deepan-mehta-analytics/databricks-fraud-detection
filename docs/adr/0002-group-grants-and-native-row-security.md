@@ -38,6 +38,9 @@ custom group is still unverified. Free Edition's documented "no account
 console access" limitation suggests it may not be possible; a
 workspace-admin-settings path (Settings → Identity and access → Groups)
 hasn't been tried yet and is the next thing to test.
+**Update 2026-10-11:** that path works. Three custom groups were created there
+and a second user was invited (`docs/GAPS.md` G-06,
+[ADR 0011](0011-governance-groups-masks-and-external-export.md)).
 
 ## Alternatives rejected
 - **`TO ROLE` grants** — rejected; `role` is not a documented grant target.

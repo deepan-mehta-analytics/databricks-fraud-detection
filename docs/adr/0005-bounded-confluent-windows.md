@@ -23,7 +23,7 @@ can be paused, and the reactivation terms, are unverified.
   each one. Record every teardown in `docs/cost-model.md` without cluster or
   account identifiers.
 - The user creates and deletes the cluster, topics and API keys, per the
-  project guardrails. Claude hands over the exact commands.
+  project guardrails.
 - Do not report a cost figure until it is measured from a real window.
 
 ## Consequences

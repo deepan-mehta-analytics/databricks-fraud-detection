@@ -1,6 +1,10 @@
 # app/
 
-Reserved. Phase 6a's monitoring view is built as two AI/BI dashboards
-instead (see `dashboards/` and `src/fraud_monitoring/`), so this folder is
-empty. A Databricks App template did run on Free Edition in a 2026-10-15
-probe, so an app remains an option for a later phase.
+No code here. Phase 6a's monitoring view is built as two AI/BI dashboards
+instead (see `dashboards/` and `src/fraud_monitoring/`).
+
+The planned app is the fraud investigation desk (`v0.7.0`), where a reviewer
+records a decision on an alert, which a dashboard can't do. A Databricks App
+template ran on Free Edition in a 2026-10-15 probe (GAPS G-21). The desk's code
+will be kept in a private repository; its screens and results will be shown in
+the main README.

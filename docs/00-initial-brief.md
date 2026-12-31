@@ -89,7 +89,7 @@ Build a production-grade real-time fraud detection pipeline on Databricks that d
 
 ---
 
-## Open questions to verify in the working session (added by Claude, unverified)
+## Open questions to verify in the working session (added later, unverified)
 
 These are things I'd check against current docs before committing to the brief, not settled facts:
 

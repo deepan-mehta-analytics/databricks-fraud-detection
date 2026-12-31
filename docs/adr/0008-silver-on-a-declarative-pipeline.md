@@ -72,8 +72,8 @@ copies removed.
   logic is proven by the workspace runs against a local calculator.
 - After a Bronze reset, Silver needs a manual "Full refresh all", because the
   job task runs without a full refresh.
-- Hours 1–24 have only partial history (warm-up). Phase 4 decides whether to
-  drop them from training.
+- Hours 1–24 have only partial history (warm-up). Phase 4 kept them in
+  training ([ADR 0009](0009-batch-scoring-with-mlflow-and-unity-catalog.md)).
 
 **Checked in real runs (2026-10-06/07, see `docs/GAPS.md` and the README
 Results):**
